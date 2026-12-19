@@ -1,0 +1,31 @@
+{% extends "core/base.html" %}{% load qa %}
+{% block title %}Customers{% endblock %}
+{% block content %}
+<div class="top"><div><h1>Customers</h1><p>{{ total }} customer{{ total|pluralize }}. Officers only see customers of their own branch.</p></div></div>
+{% include "fieldops/_nav.html" with active="customers" %}
+{% if msg %}<div class="alert ok">✅ {{ msg }}</div>{% endif %}{% if err %}<div class="alert err">⚠️ {{ err }}</div>{% endif %}
+{% if problems %}<div class="alert warn" style="display:block">{% for p in problems|slice:":20" %}<div>{{ p }}</div>{% endfor %}</div>{% endif %}
+<div class="grid g21">
+  <div class="card"><form method="get" class="search" style="margin-bottom:12px"><input type="search" name="q" value="{{ q }}" placeholder="Name or account number"><button class="btn">Search</button></form>
+    <div class="table-wrap"><table><thead><tr><th>Customer</th><th>Phone</th><th>Branch</th><th>Officer</th><th>Product</th><th>Loan</th></tr></thead>
+    <tbody>{% for c in custs %}<tr><td><b>{{ c.name }}</b><div class="small muted">{{ c.account_no }}</div></td><td class="small">{{ c.phone|mask }}</td>
+      <td class="small">{{ c.branch.name }}</td><td class="small">{{ c.officer.get_full_name|default:c.officer.username|default:"—" }}</td><td class="small">{{ c.get_product_display }}</td>
+      <td class="small">{% if c.has_loan %}{{ cur }}{{ c.loan_installment|num }} {{ c.get_loan_frequency_display|lower }}<div class="muted">due {{ c.loan_next_due|date:"j M" }} · bal {{ c.loan_balance|num }}</div>{% else %}—{% endif %}</td></tr>
+    {% empty %}<tr><td colspan="6" class="empty">No customers yet. Import them from Excel.</td></tr>{% endfor %}</tbody></table></div></div>
+  {% if role != 'teller' %}<div>
+    <form method="post" enctype="multipart/form-data" class="card" style="margin-bottom:18px">{% csrf_token %}<h2 style="margin-bottom:6px">Import customers</h2>
+      <p class="small muted" style="margin:0 0 10px">Columns: Account No, Customer Name, Phone, Branch Code, Officer Code, Product, Installment, Frequency, Next Due, Loan Balance. Existing accounts are updated. <a href="/fo/templates/customers/">Download template</a></p>
+      <div style="display:flex;gap:10px"><input type="file" name="file" accept=".xlsx" required style="flex:1"><button class="btn primary">Import</button></div></form>
+    <form method="post" class="card" style="display:grid;gap:10px">{% csrf_token %}<h2>Add one customer</h2>
+      <div class="field"><label>Account number</label><input name="account_no" required></div>
+      <div class="field"><label>Name</label><input name="name" required></div>
+      <div class="field"><label>Phone (for SMS receipts)</label><input name="phone"></div>
+      <div class="field"><label>Branch</label><select name="branch" class="sel">{% for b in my_branches %}<option value="{{ b.pk }}">{{ b.name }}</option>{% endfor %}</select></div>
+      <div class="field"><label>Officer</label><select name="officer" class="sel"><option value="">—</option>{% for o in officers %}<option value="{{ o.pk }}">{{ o.user.get_full_name|default:o.user.username }} ({{ o.staff_code }})</option>{% endfor %}</select></div>
+      <div class="field"><label>Product</label><select name="product" class="sel"><option value="savings">Savings</option><option value="loan">Loan</option><option value="both">Savings & loan</option></select></div>
+      <div class="grid g2" style="margin:0"><div class="field"><label>Loan instalment</label><input name="installment" inputmode="decimal"></div>
+        <div class="field"><label>Frequency</label><select name="frequency" class="sel"><option value="weekly">Weekly</option><option value="daily">Daily</option><option value="monthly">Monthly</option></select></div></div>
+      <div class="grid g2" style="margin:0"><div class="field"><label>Next due</label><input type="date" name="next_due"></div><div class="field"><label>Loan balance</label><input name="balance" inputmode="decimal"></div></div>
+      <button class="btn primary">Save customer</button></form></div>{% endif %}
+</div>
+{% endblock %}

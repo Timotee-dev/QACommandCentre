@@ -1,0 +1,13 @@
+{% extends "fieldops/_auth_base.html" %}
+{% block title %}First-time setup{% endblock %}
+{% block content %}
+<h1 style="font-size:22px;margin-bottom:6px">Create the administrator</h1>
+<p class="muted small" style="margin:0 0 14px">This account manages branches, staff accounts and settings. This page only works on this computer and only once.</p>
+{% if error %}<div class="alert err">{{ error }}</div>{% endif %}
+<form method="post">{% csrf_token %}
+  <div class="field"><label>Full name</label><input name="full_name" required></div>
+  <div class="field"><label>Username</label><input name="username" autocapitalize="none" required></div>
+  <div class="field"><label>Password (at least 10 characters)</label><input name="password1" type="password" autocomplete="new-password" required></div>
+  <div class="field"><label>Repeat password</label><input name="password2" type="password" autocomplete="new-password" required></div>
+  <button class="btn primary big" style="width:100%;justify-content:center">Create administrator</button></form>
+{% endblock %}

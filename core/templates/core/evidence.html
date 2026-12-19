@@ -1,0 +1,18 @@
+{% extends "core/base.html" %}
+{% block title %}Evidence pack{% endblock %}
+{% block content %}
+<div class="top"><div><h1>Audit evidence pack</h1><p>Everything QA produced for a period, in one zip file with an index. Ready for internal audit or a regulator.</p></div></div>
+{% if error %}<div class="alert err">⚠️ {{ error }}</div>{% endif %}
+<div class="grid g21">
+  <form method="post" class="card" data-loading="Building the evidence pack…">{% csrf_token %}
+    <h2 style="margin-bottom:12px">Choose the period</h2>
+    <div class="chips" style="margin-bottom:14px">{% for label, s, e in presets %}<button type="button" class="chip" onclick="document.getElementById('s').value='{{ s|date:'Y-m-d' }}';document.getElementById('e').value='{{ e|date:'Y-m-d' }}'">{{ label }}</button>{% endfor %}</div>
+    <div class="grid g2" style="margin-bottom:16px"><div class="field"><label>From</label><input type="date" id="s" name="start" value="{{ start|date:'Y-m-d' }}" required></div>
+      <div class="field"><label>To</label><input type="date" id="e" name="end" value="{{ end|date:'Y-m-d' }}" required></div></div>
+    <button class="btn primary big">⬇ Build evidence pack</button></form>
+  <div class="card"><h2 style="margin-bottom:10px">What's inside</h2>
+    <ul style="margin:0;padding-left:18px;line-height:1.8"><li><b>00 INDEX.xlsx</b>: every file listed</li><li><b>01 Call-over</b>: decks, memos, email summaries, source workbooks</li>
+      <li><b>02 Other reports</b>: decks, email summaries, source workbooks</li><li><b>03 Follow-ups</b>: every email sent to Area Managers, plus a log of status, dates and notes</li>
+      <li><b>04 Scorecards</b>: monthly service centre scorecards</li></ul></div>
+</div>
+{% endblock %}

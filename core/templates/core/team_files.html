@@ -1,0 +1,24 @@
+{% extends "core/base.html" %}
+{% block title %}Team files{% endblock %}
+{% block content %}
+<div class="top"><div><h1>Team templates & file checker</h1><p>Give QA Specialists the right template, and check their files before they reach you.</p></div></div>
+{% if error %}<div class="alert err">⚠️ {{ error }}</div>{% endif %}
+<div class="grid g2">
+  <div class="card"><div class="card-head"><div><h2>1. Templates</h2><p>Correct headings, dropdowns for service centres{% if not n_centres %} (after your first upload){% endif %}, regions and statuses, so names always match.</p></div></div>
+    <ul class="list">{% for o in options %}<li><b>{{ o.name }}</b><a class="btn" href="/team-files/template/{{ o.id }}/">⬇ Template</a></li>{% endfor %}</ul></div>
+  <div class="card"><div class="card-head"><div><h2>2. Check a file</h2><p>Nothing is saved. You get a list of problems and a copy of the file with every problem cell highlighted and explained, ready to send back.</p></div></div>
+    <form method="post" enctype="multipart/form-data" data-loading="Checking the file…">{% csrf_token %}
+      <label class="drop" style="padding:34px 20px"><div class="icon" style="width:52px;height:52px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg></div>
+        <h2>Choose a file to check</h2><p class="muted">.xlsx from a QA Specialist</p><input type="file" name="file" accept=".xlsx,.xlsm" onchange="this.form.requestSubmit()"></label></form></div>
+</div>
+{% if result %}{% if result.error %}<div class="alert err">⚠️ {{ result.error }}</div>{% else %}
+<div class="card">
+  <div class="card-head"><div><h2>{{ result.name }}</h2><p>Recognised as <b>{{ result.kind }}</b> · {{ result.rows }} rows checked on {{ result.sheets|join:", " }}</p></div>
+    <a class="btn primary" href="/team-files/checked/{{ result.token }}/?name={{ result.checked_name|urlencode }}">⬇ Highlighted copy to send back</a></div>
+  {% if not result.issues %}<div class="alert ok" style="margin:0">✅ No problems found. This file is ready to upload.</div>
+  {% else %}<div class="alert {% if result.errors %}err{% else %}warn{% endif %}">{{ result.errors }} error{{ result.errors|pluralize }} and {{ result.warnings }} warning{{ result.warnings|pluralize }}.
+    {% if result.errors %}Errors should be fixed before upload.{% else %}Warnings are worth a look, but the file can still be uploaded.{% endif %}</div>
+  <div class="table-wrap" style="max-height:480px;overflow:auto"><table><thead><tr><th>Level</th><th>Sheet</th><th class="c">Row</th><th class="c">Column</th><th>Problem</th></tr></thead>
+    <tbody>{% for i in result.issues %}<tr><td><span class="pill {% if i.level == 'error' %}bad{% else %}warn{% endif %}">{{ i.level }}</span></td><td>{{ i.sheet }}</td><td class="c">{{ i.row|default:"" }}</td><td class="c">{{ i.col }}</td><td>{{ i.msg }}</td></tr>{% endfor %}</tbody></table></div>{% endif %}
+</div>{% endif %}{% endif %}
+{% endblock %}

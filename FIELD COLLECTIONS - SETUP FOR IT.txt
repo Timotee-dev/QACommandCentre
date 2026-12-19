@@ -1,0 +1,85 @@
+FIELD COLLECTIONS CONTROL - SETUP AND SECURITY GUIDE FOR IT
+===========================================================
+
+WHAT IT IS
+QA Command Centre (Django + waitress, SQLite) with a field collections module.
+Officers use a phone web page (no app install). Supervisors, tellers and QA use a browser.
+
+1. MODES
+- Local mode (default): binds to 127.0.0.1. Only the computer running it can open it.
+- Server mode: edit config.json next to QACommandCentre.exe:
+      "server": { "enabled": true, "port": 8765, "https": true,
+                  "allowed_hosts": ["collections.yourbank.local"],
+                  "public_urls": ["https://collections.yourbank.local"], "session_minutes": 60 }
+  The app then binds to 0.0.0.0:8765, and EVERY page needs a login. Officers and
+  tellers can only reach the field collections pages. QA reporting pages are
+  limited to Administrator and Head of QA roles.
+
+2. HTTPS (REQUIRED BEFORE REAL USE)
+- Run it on a bank server or a dedicated PC on the bank network or VPN, not on a personal laptop.
+- Put a reverse proxy with a valid certificate in front (IIS with URL Rewrite/ARR, Caddy, or nginx),
+  forwarding to http://127.0.0.1:8765 and setting X-Forwarded-Proto: https.
+- Then set "https": true. This makes cookies secure-only and turns on HSTS.
+- Do NOT expose port 8765 directly to the internet. Officers outside the office
+  should come in through the bank VPN or a properly secured reverse proxy.
+- With HTTPS, the phone page also keeps working when it's reloaded offline.
+
+3. ACCOUNTS AND ACCESS
+- First administrator: created on the server itself at /accounts/setup/ (only works
+  from 127.0.0.1, and only while no accounts exist).
+- Roles: Administrator, Head of QA, Branch supervisor, Teller, Field officer.
+  Supervisors, tellers and officers only see their own branch; officers only their own work.
+- Passwords: at least 10 characters, not common, not all numbers. Temporary passwords
+  must be changed at first sign-in. 5 wrong attempts lock the account for 15 minutes.
+- Sessions end after 60 minutes without activity (configurable) and when the browser closes.
+- Deactivate leavers on the Staff & branches page the same day.
+
+4. CONTROLS BUILT IN
+- Collections can't be edited. A supervisor can void one with a written reason; the receipt
+  stays on record and an exception is raised.
+- Deposits are recorded by tellers or supervisors, never by the officer who collected.
+- Each receipt has a unique ID created on the phone, so a resend after a network drop
+  cannot create a duplicate. Same customer and amount within 10 minutes needs confirmation
+  and raises a "possible duplicate" exception.
+- Receipts that reach the system more than 12 hours after collection are flagged.
+- Single-collection limit (config: max_single_collection) catches typing mistakes.
+- Audit trail: every sign-in (including failed ones), every collection, deposit, void,
+  dispute, resolution, import and account change, with user, time and IP address.
+  It cannot be edited or deleted from the app.
+- End-of-day check runs automatically after end_of_day_check_time (default 18:00) and
+  re-checks the last 7 days, so late deposits clear shortages automatically.
+
+5. SMS RECEIPTS
+- Default is "simulated": messages are shown and logged but not sent.
+- To send for real via Termii: in config.json > fieldops set
+      "sms_provider": "termii", "termii_api_key": "...", "termii_sender_id": "YOURBANK"
+  (the sender ID must be approved by Termii/NCC first). A failed SMS never blocks a collection;
+  it shows as "failed" in the SMS log.
+- Message wording: receipt_sms and loan_reminder_sms in config.json.
+
+6. DATA PROTECTION (NDPA 2023)
+- The module stores customer names, account numbers, phone numbers, payments and
+  optionally the phone's location at the time of collection.
+- Phone numbers are masked on screen except where needed. Location is only captured if
+  the officer's phone allows it.
+- Before real use: involve the bank's Data Protection Officer, record the processing in the
+  bank's records, set a retention period, and make sure customers are told their phone
+  number is used for receipts.
+- The whole database is one file: data\qa_command_centre.sqlite3. Encrypt the disk
+  (BitLocker), restrict folder access, and back up the data folder daily to a secure location.
+
+7. SCALE
+- SQLite is fine for a small microfinance bank (a few branches, dozens of officers).
+  For many branches or heavy use, move to PostgreSQL (a settings change plus data migration).
+
+8. BEFORE GOING LIVE - CHECKLIST
+[ ] Runs on a bank-controlled server, behind HTTPS, reachable only via bank network/VPN
+[ ] "https": true and allowed_hosts set in config.json
+[ ] Administrator account created; demo accounts NOT used
+[ ] Branches, staff and customers loaded; officer staff codes match teller/core banking records
+[ ] Deposit deadline and end-of-day check time agreed (config.json > fieldops)
+[ ] SMS provider connected and sender ID approved (or test mode accepted for a pilot)
+[ ] Daily backup of the data folder tested (restore once to prove it works)
+[ ] Data Protection Officer sign-off
+[ ] Pilot with one branch for 2-4 weeks before rolling out
+[ ] Security review / penetration test by the bank's IT security team

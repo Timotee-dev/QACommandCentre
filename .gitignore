@@ -1,0 +1,25 @@
+# Her data: database, uploads, reports, AI key, secret key
+data/
+*.sqlite3
+*.sqlite3-journal
+.secret_key
+
+# Private bank settings (bank name, SMS keys, hosts)
+config.local.json
+.env
+
+# Build output
+build/
+dist/
+release/
+*.spec
+
+# Python / editors
+__pycache__/
+*.pyc
+.venv/
+venv/
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store

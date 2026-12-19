@@ -1,0 +1,168 @@
+{% extends "core/base.html" %}{% load qa %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="hero">
+  <div class="eyebrow">Latest call-over week · {{ n_periods }} week{{ n_periods|pluralize }} on record</div>
+  <h1>{{ cur.label_long }}</h1>
+  <p>{{ cur.narrative }}</p>
+  <div class="actions">
+    <a class="btn" href="/reports/{{ cur.pk }}/download/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4v12M6 10l6 6 6-6M4 20h16"/></svg>Download this week's deck</a>
+    <a class="btn ghost" href="/brief/">📋 Monday brief</a>
+    <a class="btn ghost" href="/reports/{{ cur.pk }}/">Open full report</a>
+    <a class="btn ghost" href="/upload/">Upload a new week</a>
+  </div>
+</div>
+
+<form method="post" action="/ai/" class="card ai-strip" data-loading="Thinking…" style="margin-bottom:18px">{% csrf_token %}
+  <span class="ai-avatar" style="flex:none">AI</span>
+  <input name="question" required placeholder="{% if ai_on %}Ask anything, e.g. “Which centres keep missing call-over and what should I do?”{% else %}AI analyst is off. Turn it on in AI settings to ask questions here.{% endif %}" {% if not ai_on %}disabled{% endif %}>
+  {% if ai_on %}<button class="btn primary">Ask →</button>{% else %}<a class="btn" href="/ai/settings/">Turn on</a>{% endif %}
+</form>
+
+<div class="grid g4">
+  <div class="card kpi" style="--accent: var(--good)">
+    <div class="label">Compliance rate</div>
+    <div class="value">{{ cur.rate|pct }}</div>
+    <div class="sub">{{ cur.compliant|num }} of {{ cur.total|num }} centres
+      {% if d_rate %}<span class="delta {% if d_rate.good %}good{% elif d_rate.good == False %}bad{% endif %}">{% if d_rate.up %}▲{% elif d_rate.good != None %}▼{% endif %} {{ d_rate.text }}</span>{% endif %}</div>
+  </div>
+  <div class="card kpi">
+    <div class="label">Defaulting centres</div>
+    <div class="value">{{ cur.outstanding|num }}</div>
+    <div class="sub">with outstanding returns
+      {% if d_out %}<span class="delta {% if d_out.good %}good{% elif d_out.good == False %}bad{% endif %}">{% if d_out.up %}▲{% elif d_out.good != None %}▼{% endif %} {{ d_out.text }}</span>{% endif %}</div>
+  </div>
+  <div class="card kpi" style="--accent: var(--maroon)">
+    <div class="label">Missed call-over days</div>
+    <div class="value">{{ cur.missed_days|num }}</div>
+    <div class="sub">across defaulters
+      {% if d_days %}<span class="delta {% if d_days.good %}good{% elif d_days.good == False %}bad{% endif %}">{% if d_days.up %}▲{% elif d_days.good != None %}▼{% endif %} {{ d_days.text }}</span>{% endif %}</div>
+  </div>
+  <div class="card kpi" style="--accent: #E0A030">
+    <div class="label">Pending exceptions</div>
+    <div class="value">{{ cur.exceptions_pending|num }}</div>
+    <div class="sub">{% if cur.exceptions_total != None %}of {{ cur.exceptions_total|num }} logged{% else %}no exception sheet{% endif %}
+      {% if d_pending %}<span class="delta {% if d_pending.good %}good{% elif d_pending.good == False %}bad{% endif %}">{% if d_pending.up %}▲{% elif d_pending.good != None %}▼{% endif %} {{ d_pending.text }}</span>{% endif %}</div>
+  </div>
+</div>
+
+<div class="grid g2">
+  <div class="card">
+    <div class="card-head"><div><h2>Follow-ups</h2><p>Emails to Area Managers about defaulting centres</p></div><a class="small" href="/followups/">Open follow-ups →</a></div>
+    <div class="grid g3" style="margin:0;gap:12px">
+      <div><div class="muted small"><b>TO SEND</b></div><div style="font-size:28px;font-weight:700;color:#B26A00">{{ fo.to_send }}</div></div>
+      <div><div class="muted small"><b>AWAITING REPLY</b></div><div style="font-size:28px;font-weight:700">{{ fo.awaiting }}</div></div>
+      <div><div class="muted small"><b>OVERDUE</b></div><div style="font-size:28px;font-weight:700;color:var(--red)">{{ fo.overdue }}</div></div>
+    </div>
+    {% if cur.outstanding and not cur_fu.total %}<div class="alert warn" style="margin:14px 0 0">📨 {{ cur.outstanding }} centre{{ cur.outstanding|pluralize }} defaulted in {{ cur.label }} and no follow-ups have been drafted yet.
+      <a href="/followups/?period={{ cur.pk }}">Draft them now →</a></div>{% endif %}
+  </div>
+  <div class="card">
+    <div class="card-head"><div><h2>Other reports</h2><p>Latest of each type</p></div><a class="small" href="/reports/">All reports →</a></div>
+    {% if registers %}<ul class="list">{% for r in registers %}
+      <li><span><a href="/registers/{{ r.pk }}/"><b>{{ r.display_name }}</b></a><div class="small muted">{{ r.label_long }}</div></span>
+        <span style="text-align:right">{% if r.summary.status_known %}<span class="pill {% if r.summary.closure_rate >= 80 %}good{% elif r.summary.closure_rate >= 60 %}warn{% else %}bad{% endif %}">{{ r.summary.open|num }} {{ r.summary.labels.open|lower }}</span>
+          <div class="small muted" style="margin-top:3px">{{ r.summary.closure_rate|pct }} {{ r.summary.labels.rate }}</div>{% else %}<span class="pill grey">{{ r.summary.total|num }} {{ r.summary.unit }}s</span>{% endif %}</span></li>{% endfor %}</ul>
+    {% else %}<div class="empty">Upload an exception (RQAM), GL overage, CCTV, BVN or charges review file to see it here.</div>{% endif %}
+  </div>
+</div>
+
+<div class="grid g2">
+  <div class="card"><div class="card-head"><div><h2>⏰ Due</h2><p>Report deadlines</p></div><a class="small" href="/automation/">Manage →</a></div>
+    {% if reminders %}<ul class="list">{% for x in reminders %}<li><span><b>{{ x.r.name }}</b><div class="small muted">covers {{ x.covers }}</div></span>
+      {% if x.link %}<a href="{{ x.link }}"><span class="pill {{ x.css }}">✓ {{ x.state }}</span></a>{% else %}<span class="pill {{ x.css }}">{{ x.state }}</span>{% endif %}</li>{% endfor %}</ul>
+    {% else %}<div class="empty">No reminders set.</div>{% endif %}</div>
+  <div class="card"><div class="card-head"><div><h2>🤖 Done automatically</h2><p>Files dropped in the inbox folder</p></div><a class="small" href="/automation/">Inbox →</a></div>
+    {% if activity %}<ul class="list">{% for a in activity %}<li class="small"><span>{% if a.kind == 'problem' %}<span class="pill bad">!</span>{% else %}<span class="pill good">✓</span>{% endif %} {{ a.message|truncatechars:110 }}</span>
+      <span class="muted" style="white-space:nowrap">{{ a.created|date:"j M H:i" }}{% if a.link %} · <a href="{{ a.link }}">Open</a>{% endif %}</span></li>{% endfor %}</ul>
+    {% else %}<div class="empty">Nothing yet. Save files into the inbox folder and they're imported for you.</div>{% endif %}</div>
+</div>
+
+<div class="grid g21">
+  <div class="card">
+    <div class="card-head"><div><h2>Compliance trend</h2><p>Compliance rate (line) and defaulting centres (bars), week by week</p></div></div>
+    <div class="chart-box"><canvas id="trend"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-head"><div><h2>This week's movers</h2><p>Compared with {% if prev %}{{ prev.label }}{% else %}— (first week on record){% endif %}</p></div></div>
+    <h3 class="small muted" style="margin-bottom:8px">✅ BACK ON TRACK ({{ improved|length }})</h3>
+    {% if improved %}<div class="chips" style="margin-bottom:16px">{% for c in improved|slice:":14" %}<a class="chip good" href="/centres/{{ c.pk }}/">{{ c.name }}</a>{% endfor %}{% if improved|length > 14 %}<span class="chip">+{{ improved|length|add:"-14" }} more</span>{% endif %}</div>
+    {% else %}<div class="empty" style="margin-bottom:12px">No centre recovered this week.</div>{% endif %}
+    <h3 class="small muted" style="margin-bottom:8px">⚠️ NEWLY DEFAULTING ({{ new|length }})</h3>
+    {% if new %}<ul class="list">{% for r in new|slice:":7" %}<li><a href="/centres/{{ r.centre.pk }}/">{{ r.centre.name }}</a><span class="pill {{ r.tier|tier_class }}">{{ r.days_missed|num }} day{{ r.days_missed|pluralize }}</span></li>{% endfor %}</ul>
+    {% else %}<div class="empty">No new defaulters. 👏</div>{% endif %}
+  </div>
+</div>
+
+<div class="grid g21">
+  <div class="card">
+    <div class="card-head"><div><h2>Repeat offenders</h2><p>Centres that missed call-over in 2 or more of the last {{ window }} weeks · dots show each week, oldest → newest</p></div>
+      <a class="small" href="/centres/">All centres →</a></div>
+    {% if repeat %}
+    <div class="table-wrap"><table>
+      <thead><tr><th>Service centre</th><th>Region</th><th class="c">Weeks missed</th><th>Last {{ window }} weeks</th><th class="num">Days missed</th><th>Streak</th></tr></thead>
+      <tbody>{% for r in repeat %}
+        <tr><td><a href="/centres/{{ r.centre.pk }}/"><b>{{ r.centre.name }}</b></a></td>
+          <td class="muted" style="white-space:nowrap">{{ r.centre.region|title|default:"—" }}</td>
+          <td class="c"><b>{{ r.missed_weeks }}</b><span class="muted"> / {{ r.weeks_seen }}</span></td>
+          <td><span class="dots">{% for d in r.dots %}<i class="{{ d }}"></i>{% endfor %}</span></td>
+          <td class="num">{{ r.days|num }}</td>
+          <td>{% if r.streak >= 2 %}<span class="streak">🔥 {{ r.streak }} weeks running</span>{% elif r.streak == 1 %}<span class="pill bad">Missed this week</span>{% else %}<span class="pill good">Compliant now</span>{% endif %}</td></tr>
+      {% endfor %}</tbody></table></div>
+    {% elif n_periods < 2 %}<div class="empty">Upload at least two weeks to spot repeat offenders. Tip: you can upload several past weeks at once.</div>
+    {% else %}<div class="empty">No centre has missed more than one week recently. Excellent.</div>{% endif %}
+  </div>
+  <div class="card">
+    <div class="card-head"><div><h2>Region league table</h2><p>{{ cur.label }} · change vs last week</p></div></div>
+    {% if regions %}
+    <table><tbody>{% for r in regions %}
+      <tr><td style="width:30px"><span class="rank {% if forloop.first %}gold{% endif %}">{{ r.rank }}</span></td>
+        <td><b>{{ r.region|title }}</b><div class="bar {{ r.rate|rate_class }}" style="margin-top:6px"><span style="width:{{ r.rate }}%"></span></div></td>
+        <td class="num"><b>{{ r.rate|pct }}</b><div class="small {% if r.change > 0 %}" style="color:var(--good){% elif r.change < 0 %}" style="color:var(--red){% endif %}">{% if r.change == None %}new{% elif r.change > 0 %}▲ {{ r.change }}{% elif r.change < 0 %}▼ {{ r.change }}{% else %}–{% endif %}</div></td></tr>
+    {% endfor %}</tbody></table>
+    {% else %}<div class="empty">No region column in the uploaded file.</div>{% endif %}
+  </div>
+</div>
+
+<div class="grid g2">
+  <div class="card">
+    <div class="card-head"><div><h2>Biggest defaulters this week</h2><p>Most working days with no call-over</p></div><a class="small" href="/reports/{{ cur.pk }}/">Full list →</a></div>
+    {% if worst %}<ul class="list">{% for r in worst %}
+      <li><span><a href="/centres/{{ r.centre.pk }}/"><b>{{ r.centre.name }}</b></a> <span class="muted small">· {{ r.region|title|default:"" }}</span></span>
+        <span class="pill {{ r.tier|tier_class }}">{{ r.days_missed|num }} day{{ r.days_missed|pluralize }} · {{ r.tier }}</span></li>{% endfor %}</ul>
+    {% else %}<div class="empty">Every centre completed call-over this week. 🎉</div>{% endif %}
+  </div>
+  <div class="card">
+    <div class="card-head"><div><h2>Top exception types</h2><p>{{ cur.label }}</p></div></div>
+    {% if exc_types %}<div class="chart-box short"><canvas id="exc"></canvas></div>
+    {% else %}<div class="empty">No exception sheet in this week's file.</div>{% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const T = {{ trend_json|safe }};
+new Chart(document.getElementById('trend'), {
+  data: { labels: T.labels, datasets: [
+    { type: 'line', label: 'Compliance rate (%)', data: T.rate, borderColor: '#7A1418', backgroundColor: '#7A1418',
+      tension: .3, yAxisID: 'y', pointRadius: 4, borderWidth: 3 },
+    { type: 'bar', label: 'Defaulting centres', data: T.outstanding, backgroundColor: 'rgba(192,39,45,.22)',
+      borderRadius: 6, yAxisID: 'y2' } ] },
+  options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+    plugins: { legend: { position: 'bottom' } },
+    scales: { y: { min: 0, max: 100, ticks: { callback: v => v + '%' }, grid: { color: '#EFEFF2' } },
+              y2: { position: 'right', beginAtZero: true, grid: { display: false }, ticks: { precision: 0 } },
+              x: { grid: { display: false } } } }
+});
+{% if exc_types %}
+new Chart(document.getElementById('exc'), {
+  type: 'bar',
+  data: { labels: [{% for t, n in exc_types %}"{{ t|escapejs }}",{% endfor %}],
+          datasets: [{ data: [{% for t, n in exc_types %}{{ n }},{% endfor %}], backgroundColor: '#C0272D', borderRadius: 6 }] },
+  options: { indexAxis: 'y', maintainAspectRatio: false, plugins: { legend: { display: false } },
+             scales: { x: { beginAtZero: true, grid: { color: '#EFEFF2' } }, y: { grid: { display: false } } } }
+});
+{% endif %}
+</script>
+{% endblock %}

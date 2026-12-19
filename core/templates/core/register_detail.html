@@ -1,0 +1,87 @@
+{% extends "core/base.html" %}{% load qa %}
+{% block title %}{{ rr.type_name }}{% endblock %}
+{% block content %}
+{% if new %}<div class="alert ok">✅ Report saved and the deck is ready.</div>{% endif %}
+{% if rebuilt %}<div class="alert ok">✅ Deck rebuilt with the current template and settings.</div>{% endif %}
+{% if error %}<div class="alert err">⚠️ {{ error }}</div>{% endif %}
+<div class="top">
+  <div><span class="pill grey">{{ rr.type_name }}</span><h1 style="margin-top:8px">{{ rr.label_long }}</h1><p>from {{ rr.source_name }}</p></div>
+  <div class="actions">
+    <a class="btn primary big" href="/registers/{{ rr.pk }}/download/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4v12M6 10l6 6 6-6M4 20h16"/></svg>Download deck</a>
+    <a class="btn" href="/registers/{{ rr.pk }}/email/">✉️ Email summary</a>
+    {% if s.has.category %}<a class="btn" href="/registers/{{ rr.pk }}/risk-review/" title="High / Medium / Low exceptions with effect and preventive action, from the Exception Library">⚠️ Risk review deck</a>{% endif %}
+    <form method="post" action="/registers/{{ rr.pk }}/rebuild/" data-loading="Rebuilding deck…">{% csrf_token %}<button class="btn">↻ Rebuild deck</button></form>
+    <form method="post" action="/registers/{{ rr.pk }}/delete/" onsubmit="return confirm('Delete this report? This cannot be undone.')">{% csrf_token %}<button class="btn danger">Delete</button></form>
+  </div>
+</div>
+
+<div class="grid g4">
+  <div class="card kpi" style="--accent: var(--maroon)"><div class="label">Total {{ s.unit }}s</div><div class="value">{{ s.total|num }}</div><div class="sub">{{ s.records|num }} rows in the file</div></div>
+  {% if s.status_known %}
+  <div class="card kpi"><div class="label">{{ lb.open }}</div><div class="value">{{ s.open|num }}</div><div class="sub">still need action</div></div>
+  <div class="card kpi" style="--accent: var(--good)"><div class="label">{{ lb.closed }}</div><div class="value">{{ s.closed|num }}</div><div class="sub">{{ lb.rate }} <b>{{ s.closure_rate|pct }}</b></div></div>
+  {% endif %}
+  {% if s.extra_total %}<div class="card kpi" style="--accent:#E0A030"><div class="label">{{ s.count_label }}</div><div class="value">{{ s.extra_total|num }}</div><div class="sub">in total</div></div>
+  {% elif s.by_currency %}<div class="card kpi" style="--accent:#E0A030"><div class="label">Total value ({{ s.by_currency.0.currency }})</div><div class="value" style="font-size:24px">{{ s.by_currency.0.total|money }}</div><div class="sub">{{ s.by_currency.0.open|money }} {{ lb.open|lower }}</div></div>
+  {% else %}<div class="card kpi" style="--accent:#E0A030"><div class="label">Centres</div><div class="value">{{ s.centres_total|num }}</div><div class="sub">{{ s.centres }} with {{ lb.open|lower|default:"items" }}</div></div>{% endif %}
+</div>
+
+<div class="card" style="margin-bottom:18px"><h2 style="margin-bottom:8px">Summary</h2><p style="margin:0;font-size:15px">{{ rr.narrative }}</p></div>
+{% include "core/_ai_commentary.html" %}
+
+<div class="grid g2">
+  {% if s.by_category %}<div class="card"><div class="card-head"><div><h2>By type</h2><p>Largest first</p></div></div><div class="chart-box"><canvas id="cat"></canvas></div></div>{% endif %}
+  {% if s.by_region|length > 1 %}<div class="card"><div class="card-head"><div><h2>By region</h2>{% if s.status_known %}<p>{{ lb.open }} vs {{ lb.closed|lower }}</p>{% endif %}</div></div><div class="chart-box"><canvas id="reg"></canvas></div></div>{% endif %}
+  {% if s.by_severity %}<div class="card"><div class="card-head"><div><h2>By risk rating</h2></div></div><div class="chart-box short"><canvas id="sev"></canvas></div></div>{% endif %}
+  {% if s.ageing %}<div class="card"><div class="card-head"><div><h2>Ageing</h2><p>{{ s.over_90|num }} older than 90 days</p></div></div><div class="chart-box short"><canvas id="age"></canvas></div></div>{% endif %}
+</div>
+
+{% if s.by_currency %}<div class="card" style="margin-bottom:18px"><div class="card-head"><div><h2>Value by currency</h2></div></div>
+  <table><thead><tr><th>Currency</th><th class="num">Total</th><th class="num">{{ lb.open }}</th><th class="num">Items</th></tr></thead>
+  <tbody>{% for c in s.by_currency %}<tr><td><b>{{ c.currency }}</b></td><td class="num">{{ c.total|money }}</td><td class="num">{{ c.open|money }}</td><td class="num">{{ c.items }}</td></tr>{% endfor %}</tbody></table></div>{% endif %}
+
+<div class="card" style="margin-bottom:18px">
+  <div class="card-head"><div><h2>{% if s.status_known %}{{ lb.open }} items{% else %}Items{% endif %}</h2><p>{{ n_open_items }} shown{% if n_open_items == 200 %} (first 200){% endif %}, oldest and largest first</p></div></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Centre</th>{% if s.has.ref %}<th>Ref</th>{% endif %}<th>Region</th><th>Type</th>{% if s.has.severity %}<th>Risk</th>{% endif %}<th>Status</th>{% if s.has.amount %}<th class="num">Amount</th>{% endif %}{% if not s.count_rows %}<th class="num">Count</th>{% endif %}<th class="num">Age</th></tr></thead>
+    <tbody>{% for i in open_items %}<tr>
+      <td>{% if i.centre %}<a href="/centres/{{ i.centre.pk }}/"><b>{{ i.centre_name }}</b></a>{% else %}{{ i.centre_name|default:"—" }}{% endif %}</td>
+      {% if s.has.ref %}<td class="small">{{ i.ref|default:"—" }}</td>{% endif %}
+      <td class="muted" style="white-space:nowrap">{{ i.region|title|default:"—" }}</td><td>{{ i.category|default:"—" }}</td>
+      {% if s.has.severity %}<td><span class="pill {% if i.severity|lower == 'high' or i.severity|lower == 'critical' %}bad{% elif i.severity|lower == 'medium' %}warn{% else %}grey{% endif %}">{{ i.severity|default:"—" }}</span></td>{% endif %}
+      <td>{% if i.is_open %}<span class="pill bad">{{ i.status|default:lb.open }}</span>{% elif i.is_open == False %}<span class="pill good">{{ i.status|default:lb.closed }}</span>{% else %}{{ i.status|default:"—" }}{% endif %}</td>
+      {% if s.has.amount %}<td class="num">{{ i.amount|money }} <span class="muted small">{{ i.currency }}</span></td>{% endif %}
+      {% if not s.count_rows %}<td class="num">{{ i.count|num }}</td>{% endif %}
+      <td class="num">{% if i.age_days != None %}{{ i.age_days }}d{% else %}—{% endif %}</td></tr>
+    {% empty %}<tr><td colspan="9" class="empty">Nothing {{ lb.open|lower }}. 🎉</td></tr>{% endfor %}</tbody></table></div>
+</div>
+
+{% if history|length > 1 %}<div class="card"><div class="card-head"><div><h2>History of this report</h2></div></div>
+  <table><tbody>{% for h in history reversed %}<tr><td><a href="/registers/{{ h.pk }}/"><b>{{ h.label_long }}</b></a>{% if h.pk == rr.pk %} <span class="pill grey">this one</span>{% endif %}</td>
+    <td class="num">{{ h.summary.total|num }} {{ h.summary.unit }}s</td><td class="num">{% if h.summary.status_known %}{{ h.summary.closure_rate|pct }} {{ lb.rate }}{% endif %}</td></tr>{% endfor %}</tbody></table></div>{% endif %}
+{% endblock %}
+{% block scripts %}
+<script>
+const C = {{ charts_json|safe }};
+const hbar = (id, rows, color) => { const el = document.getElementById(id); if (!el) return;
+  new Chart(el, { type: 'bar', data: { labels: rows.map(r => r[0].length > 38 ? r[0].slice(0, 36) + '…' : r[0]),
+    datasets: [{ data: rows.map(r => r[1]), backgroundColor: color || '#C0272D', borderRadius: 6 }] },
+    options: { indexAxis: 'y', maintainAspectRatio: false, plugins: { legend: { display: false } },
+      scales: { x: { beginAtZero: true, grid: { color: '#EFEFF2' } }, y: { grid: { display: false } } } } }); };
+hbar('cat', C.cat);
+const reg = document.getElementById('reg');
+if (reg) new Chart(reg, { type: 'bar', data: { labels: C.region.map(r => r[0]), datasets: [
+    { label: '{{ lb.open|escapejs }}', data: C.region.map(r => r[2]), backgroundColor: '#C0272D', borderRadius: 4 },
+    { label: '{{ lb.closed|escapejs }}', data: C.region.map(r => r[1] - r[2]), backgroundColor: '#D6D6DB', borderRadius: 4 }] },
+  options: { indexAxis: 'y', maintainAspectRatio: false, plugins: { legend: { position: 'bottom', display: {{ s.status_known|yesno:"true,false" }} } },
+    scales: { x: { stacked: true, beginAtZero: true, grid: { color: '#EFEFF2' } }, y: { stacked: true, grid: { display: false } } } } });
+const sev = document.getElementById('sev');
+if (sev) new Chart(sev, { type: 'bar', data: { labels: C.sev.map(r => r[0]), datasets: [{ data: C.sev.map(r => r[1]),
+    backgroundColor: ['#7A1418', '#C0272D', '#A6A6A6', '#6B6B76', '#6B6B76'], borderRadius: 6 }] },
+  options: { maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true }, x: { grid: { display: false } } } } });
+const age = document.getElementById('age');
+if (age) new Chart(age, { type: 'bar', data: { labels: C.age.map(r => r[0]), datasets: [{ data: C.age.map(r => r[1]),
+    backgroundColor: ['#A6A6A6', '#A6A6A6', '#C0272D', '#C0272D', '#7A1418'], borderRadius: 6 }] },
+  options: { maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true }, x: { grid: { display: false } } } } });
+</script>
+{% endblock %}

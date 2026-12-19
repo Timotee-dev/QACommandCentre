@@ -1,0 +1,125 @@
+{% extends "fieldops/_mobile_base.html" %}{% load qa %}
+{% block body %}
+<div class="mtop"><div class="row"><div><div style="font-size:12px;opacity:.85;font-weight:700;letter-spacing:.06em">FIELD COLLECTIONS · {{ branch.name|upper }}</div>
+  <div style="font-size:19px;font-weight:700;margin-top:2px">{{ request.user.get_full_name|default:request.user.username }}</div></div>
+  <div style="text-align:right"><a href="/fo/m/receipts/">Receipts</a> · <a href="/accounts/logout/">Sign out</a></div></div></div>
+<div class="mwrap">
+  <div class="sync" id="sync">⏳ <span id="synctxt"></span></div>
+
+  <div id="screen-home">
+    <div class="mcard">
+      <div class="small muted"><b>TODAY · {{ today|date:"D j M" }}</b></div>
+      <div class="big-num" id="tot">{{ cur }}{{ total|num }}</div>
+      <div class="small muted">{{ cols|length }} receipt{{ cols|length|pluralize }} · paid in {{ cur }}{{ paid|num }}</div>
+      {% if gap %}<div class="alert warn" style="margin:12px 0 0;padding:10px 12px">Pay in {{ cur }}{{ gap|num }} by {{ deadline|time:"H:i" }} today.</div>{% endif %}
+    </div>
+    <button class="mbtn primary" onclick="show('new')">＋ New collection</button>
+    <div class="mcard" style="margin-top:12px"><b>Today's receipts</b>
+      {% for c in cols %}<div class="rc"><div><b>{{ c.customer.name }}</b><div class="small muted">{{ c.receipt_no }} · {{ c.collected_at|time:"H:i" }} · {{ c.get_kind_display }}</div></div>
+        <div style="text-align:right"><b>{{ cur }}{{ c.amount|num }}</b>{% if c.voided %}<div><span class="pill bad">voided</span></div>{% endif %}</div></div>
+      {% empty %}<div class="empty">No collections yet today.</div>{% endfor %}
+      <div id="pendinglist"></div></div>
+  </div>
+
+  <div id="screen-new" class="hide">
+    <div class="mcard">
+      <div class="mfield"><label>Customer</label><input id="csearch" placeholder="Type name or account number" autocomplete="off">
+        <div class="clist" id="clist"></div><div id="cchosen" class="hide" style="margin-top:8px;padding:12px;border-radius:12px;background:var(--red-soft)"></div></div>
+      <div class="mfield"><label>What is it?</label><div class="seg"><button type="button" data-k="savings" class="on">Savings</button><button type="button" data-k="loan" id="kloan">Loan repayment</button></div></div>
+      <div class="mfield amount"><label>Amount collected ({{ cur }})</label><input id="amount" inputmode="decimal" placeholder="0"></div>
+      <div class="mfield"><label>Note (optional)</label><input id="note" maxlength="200"></div>
+      <div class="alert err hide" id="err"></div>
+      <button class="mbtn primary" id="save">Save & send receipt</button>
+      <button class="mbtn ghost" style="margin-top:10px" onclick="show('home')">Cancel</button>
+    </div>
+  </div>
+
+  <div id="screen-done" class="hide">
+    <div class="mcard" style="text-align:center"><div style="font-size:40px">✅</div><div class="big-num" id="d-amt"></div>
+      <div id="d-cust" style="font-weight:700"></div><div class="small muted" id="d-meta"></div></div>
+    <div class="mcard"><div class="small muted" style="margin-bottom:8px"><b>SMS RECEIPT TO CUSTOMER</b> <span id="d-smsto"></span></div><div class="sms" id="d-sms"></div>
+      <div class="small muted" style="margin-top:8px" id="d-smsnote"></div></div>
+    <button class="mbtn primary" onclick="location.reload()">Done</button>
+    <button class="mbtn ghost" style="margin-top:10px" onclick="resetForm();show('new')">＋ Another collection</button>
+  </div>
+</div>
+<script>
+const CUSTOMERS = {{ customers_json|safe }}, MAX = {{ max_amount }}, CUR = "{{ cur }}";
+const CSRF = (document.cookie.match(/qacc_csrf=([^;]+)/) || [])[1] || '';
+const QKEY = 'qacc_fo_queue_{{ request.user.id }}';
+let chosen = null, kind = 'savings';
+try { localStorage.setItem('qacc_fo_customers_{{ request.user.id }}', JSON.stringify(CUSTOMERS)); } catch (e) {}
+function show(s) { ['home','new','done'].forEach(x => document.getElementById('screen-' + x).classList.toggle('hide', x !== s)); window.scrollTo(0, 0);
+  if (s === 'new') document.getElementById('csearch').focus(); }
+function uuid() { return (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2)); }
+function fmt(n) { return Number(n).toLocaleString('en-NG', { maximumFractionDigits: 2 }); }
+const list = document.getElementById('clist'), search = document.getElementById('csearch');
+function render(q) { q = (q || '').toLowerCase().trim();
+  const rows = CUSTOMERS.filter(c => !q || c.n.toLowerCase().includes(q) || c.a.includes(q))
+    .sort((a, b) => (b.mine - a.mine) || a.n.localeCompare(b.n)).slice(0, 40);
+  list.innerHTML = rows.map(c => `<div data-id="${c.id}"><b>${c.n.replace(/</g,'&lt;')}</b> <span class="muted small">${c.a}${c.mine ? ' · yours' : ''}${c.loan ? ' · loan' : ''}</span></div>`).join('') || '<div class="muted">No match</div>'; }
+search.addEventListener('input', () => { list.classList.remove('hide'); render(search.value); });
+list.addEventListener('click', e => { const d = e.target.closest('[data-id]'); if (!d) return;
+  chosen = CUSTOMERS.find(c => c.id == d.dataset.id); list.classList.add('hide'); search.value = chosen.n;
+  const box = document.getElementById('cchosen'); box.classList.remove('hide');
+  box.innerHTML = `<b>${chosen.n.replace(/</g,'&lt;')}</b> · ${chosen.a}` + (chosen.loan ? `<div class="small">Loan instalment ${CUR}${fmt(chosen.inst)}${chosen.due ? ' · due ' + chosen.due : ''}</div>` : '');
+  document.getElementById('kloan').disabled = !chosen.loan; if (!chosen.loan) setKind('savings'); else if (chosen.loan && !chosen.mine) {} });
+document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => setKind(b.dataset.k)));
+function setKind(k) { kind = k; document.querySelectorAll('.seg button').forEach(b => b.classList.toggle('on', b.dataset.k === k)); }
+render('');
+function err(m) { const e = document.getElementById('err'); e.textContent = m; e.classList.toggle('hide', !m); }
+function resetForm() { chosen = null; search.value = ''; document.getElementById('amount').value = ''; document.getElementById('note').value = '';
+  document.getElementById('cchosen').classList.add('hide'); list.classList.remove('hide'); render(''); setKind('savings'); err(''); }
+function queue() { try { return JSON.parse(localStorage.getItem(QKEY) || '[]'); } catch (e) { return []; } }
+function saveQueue(q) { localStorage.setItem(QKEY, JSON.stringify(q)); updateSync(); }
+function failedList() { try { return JSON.parse(localStorage.getItem(QKEY + '_failed') || '[]'); } catch (e) { return []; } }
+function updateSync() { const q = queue(), s = document.getElementById('sync'), f = failedList();
+  if (f.length) { document.getElementById('pendinglist').insertAdjacentHTML('beforebegin', ''); }
+  s.classList.toggle('on', q.length > 0); document.getElementById('synctxt').textContent = q.length + ' collection' + (q.length === 1 ? '' : 's') + ' saved on this phone, waiting for network. Keep this page open; they send by themselves.';
+  const fh = f.map((x, i) => `<div class="alert err" style="margin:8px 0">Not saved: ${CUR}${fmt(x.amount)} from ${x.cname}. ${x.error || ''} Please record it again. <button onclick="dismissFailed(${i})" class="linkbtn">OK</button></div>`).join('');
+  document.getElementById('pendinglist').innerHTML = fh + q.map(x => `<div class="rc"><div><b>${x.cname}</b><div class="small muted">waiting to send · ${new Date(x.at).toLocaleTimeString().slice(0,5)}</div></div><b>${CUR}${fmt(x.amount)}</b></div>`).join(''); }
+async function post(rec) {
+  const r = await fetch('/fo/api/collect/', { method: 'POST', credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF }, body: JSON.stringify(rec) });
+  if (r.status === 403 || r.redirected) throw { auth: true };
+  const j = await r.json().catch(() => ({ ok: false, error: 'Unexpected reply from the server.' }));
+  return { status: r.status, j }; }
+document.getElementById('save').addEventListener('click', async () => {
+  err(''); if (!chosen) return err('Choose the customer.');
+  const amt = parseFloat((document.getElementById('amount').value || '').replace(/,/g, ''));
+  if (!(amt > 0)) return err('Enter the amount collected.'); if (amt > MAX) return err('That is above the single-collection limit. Check the amount.');
+  const rec = { uuid: uuid(), customer: chosen.id, kind, amount: amt, note: document.getElementById('note').value, at: new Date().toISOString(), cname: chosen.n };
+  if (!confirm(`Confirm: ${CUR}${fmt(amt)} from ${chosen.n} as ${kind === 'loan' ? 'loan repayment' : 'savings'}?`)) return;
+  const btn = document.getElementById('save'); btn.disabled = true; btn.textContent = 'Saving…';
+  try { if (navigator.geolocation) await new Promise(res => navigator.geolocation.getCurrentPosition(p => { rec.lat = p.coords.latitude.toFixed(6); rec.lng = p.coords.longitude.toFixed(6); res(); }, res, { timeout: 4000, maximumAge: 60000 })); } catch (e) {}
+  try {
+    let { status, j } = await post(rec);
+    if (status === 409 && j.duplicate) { if (confirm(j.error + '\n\nOK = yes, record it as a second payment.')) { rec.confirm = true; ({ status, j } = await post(rec)); } else { btn.disabled = false; btn.textContent = 'Save & send receipt'; return; } }
+    if (!j.ok) { err(j.error || 'Could not save.'); btn.disabled = false; btn.textContent = 'Save & send receipt'; return; }
+    done(j);
+  } catch (e) {
+    if (e && e.auth) { err('Your session ended. Sign in again; nothing was saved.'); btn.disabled = false; btn.textContent = 'Save & send receipt'; return; }
+    rec.offline = true; const q = queue(); q.push(rec); saveQueue(q);
+    done({ receipt: 'pending', amount: fmt(amt), customer: chosen.n, kind: kind === 'loan' ? 'Loan repayment' : 'Savings deposit', time: new Date().toLocaleString(), sms: '', offline: true });
+  }
+  btn.disabled = false; btn.textContent = 'Save & send receipt'; });
+function done(j) { document.getElementById('d-amt').textContent = CUR + j.amount; document.getElementById('d-cust').textContent = j.customer;
+  document.getElementById('d-meta').textContent = (j.offline ? 'Saved on this phone · will send when online' : 'Receipt ' + j.receipt) + ' · ' + j.kind + ' · ' + j.time;
+  document.getElementById('d-sms').textContent = j.offline ? 'The customer\'s SMS receipt will go out as soon as this phone is back online.' : (j.sms || 'No phone number on file, so no SMS was sent.');
+  document.getElementById('d-smsto').textContent = j.sms_to ? '· to ' + j.sms_to : '';
+  document.getElementById('d-smsnote').textContent = j.sms_status === 'simulated' ? 'Test mode: SMS shown here and logged, not actually sent.' : '';
+  show('done'); }
+function dismissFailed(i) { const f = failedList(); f.splice(i, 1); localStorage.setItem(QKEY + '_failed', JSON.stringify(f)); updateSync(); }
+let syncing = false;
+async function flush() { if (syncing) return; const q = queue(); if (!q.length) return; syncing = true;
+  for (const rec of q.slice()) { try { const { status, j } = await post(rec);
+      if (status === 409) { rec.confirm = true; await post(rec); }
+      if (status === 400) { const f = JSON.parse(localStorage.getItem(QKEY + '_failed') || '[]');
+        f.push({ ...rec, error: j.error }); localStorage.setItem(QKEY + '_failed', JSON.stringify(f)); }
+      if (j.ok || status === 400 || status === 409) saveQueue(queue().filter(x => x.uuid !== rec.uuid));
+    } catch (e) { break; } }
+  syncing = false; if (!queue().length) setTimeout(() => location.reload(), 600); }
+updateSync(); setInterval(flush, 15000); window.addEventListener('online', flush); flush();
+if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('/fo/m/sw.js', { scope: '/fo/m/' }).catch(() => {});
+</script>
+{% endblock %}

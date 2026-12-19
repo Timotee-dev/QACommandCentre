@@ -1,0 +1,29 @@
+{% extends "core/base.html" %}{% load qa %}
+{% block title %}Collection exceptions{% endblock %}
+{% block content %}
+<div class="top"><div><h1>Collection exceptions</h1><p>Every shortage, late deposit, dispute and voided receipt, with the officer, the amount and a deadline.</p></div>
+  <a class="btn" href="?{{ request.GET.urlencode }}&export=1">⬇ Export to Excel</a></div>
+{% include "fieldops/_nav.html" with active="exceptions" %}
+{% if msg %}<div class="alert {% if 'resolved' in msg %}ok{% else %}warn{% endif %}">{{ msg }}</div>{% endif %}
+<div class="chips" style="margin-bottom:14px">
+  <a class="chip {% if status == 'open' %}bad{% endif %}" href="?status=open&branch={{ sel_branch }}">Open</a>
+  <a class="chip {% if status == 'resolved' %}bad{% endif %}" href="?status=resolved&branch={{ sel_branch }}">Resolved</a>
+  <a class="chip {% if status == 'all' %}bad{% endif %}" href="?status=all&branch={{ sel_branch }}">All</a>
+  <span style="width:12px"></span>{% for k, l in kinds %}<a class="chip {% if kind == k %}bad{% endif %}" href="?status={{ status }}&kind={{ k }}&branch={{ sel_branch }}">{{ l }}</a>{% endfor %}
+  {% if kind %}<a class="chip" href="?status={{ status }}&branch={{ sel_branch }}">✕ clear type</a>{% endif %}</div>
+<p class="small muted">{{ total }} exception{{ total|pluralize }} · {{ cur }}{{ total_amount|num }}</p>
+{% for e in exs %}
+<div class="card" style="margin-bottom:12px;border-left:5px solid {% if e.status == 'resolved' %}var(--good){% elif e.severity == 'High' %}var(--maroon){% elif e.severity == 'Medium' %}var(--red){% else %}#E0A030{% endif %}">
+  <div class="card-head" style="margin-bottom:6px"><div><h2>{{ e.get_kind_display }} · {{ cur }}{{ e.amount|num }}
+    <span class="pill {% if e.severity == 'High' %}bad{% elif e.severity == 'Medium' %}warn{% else %}grey{% endif %}">{{ e.severity }}</span>
+    {% if e.status == 'open' and e.deadline < now %}<span class="pill bad">⏰ Past deadline</span>{% endif %}</h2>
+    <p><b>{{ e.officer.get_full_name|default:e.officer.username }}</b> ({{ e.officer.profile.staff_code }}) · {{ e.branch.name }} · {{ e.date|date:"D j M Y" }}{% if e.collection %} · receipt <a href="/fo/collections/{{ e.collection.pk }}/">{{ e.collection.receipt_no }}</a>{% endif %}</p></div>
+    <span class="pill {% if e.status == 'open' %}warn{% else %}good{% endif %}">{% if e.status == 'open' %}Open · due {{ e.deadline|date:"j M H:i" }}{% else %}Resolved {{ e.resolved_at|date:"j M" }}{% endif %}</span></div>
+  <p style="margin:0 0 10px">{{ e.details }}</p>
+  {% if e.status == 'resolved' %}<div class="small"><b>Resolution:</b> {{ e.resolution }} <span class="muted">({{ e.resolved_by.username|default:"automatic" }})</span></div>
+  {% elif role != 'teller' %}<form method="post" style="display:flex;gap:8px">{% csrf_token %}<input type="hidden" name="pk" value="{{ e.pk }}">
+    <input name="resolution" placeholder="What was done? e.g. Officer paid in ₦3,000 on 12 Dec, slip TLR-1182; warning letter issued" style="flex:1;font:inherit;padding:9px 12px;border:1px solid var(--line);border-radius:10px" required minlength="10">
+    <button class="btn">Mark resolved</button></form>{% endif %}
+</div>
+{% empty %}<div class="card empty">Nothing here. 👏</div>{% endfor %}
+{% endblock %}

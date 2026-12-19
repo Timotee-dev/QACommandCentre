@@ -1,0 +1,49 @@
+{% extends "core/base.html" %}{% load qa %}
+{% block title %}Check & confirm{% endblock %}
+{% block content %}
+<div class="top"><div><h1>Check & confirm</h1><p>{{ info.name }}</p></div></div>
+{% if info.error %}<div class="alert err">⚠️ {{ info.error }}</div>{% endif %}
+{% if info.existing %}<div class="alert warn">ℹ️ A {{ info.type.name }} for {{ info.existing.label_long }} is already saved. Confirming will replace it.</div>{% endif %}
+
+<div class="grid g21">
+  <div class="card">
+    <div class="card-head"><div><h2>Report type</h2><p>{% if info.found %}Recognised automatically. Change it if it's wrong.{% else %}Please choose the report type.{% endif %}</p></div></div>
+    <form method="get" action="/upload/register/" id="typeform">
+      <input type="hidden" name="token" value="{{ info.token }}">
+      <div class="picker" style="max-height:none">
+        {% for t in info.types %}<label><input type="radio" name="type" value="{{ t.id }}" {% if info.type.id == t.id %}checked{% endif %} onchange="this.form.submit()">{{ t.name }}</label>{% endfor %}
+      </div>
+    </form>
+    <form method="post" action="/upload/register/confirm/" style="margin-top:10px">{% csrf_token %}
+      <input type="hidden" name="token" value="{{ info.token }}"><input type="hidden" name="type" value="callover">
+      <button class="btn small" style="padding:6px 12px;font-size:12px">It's actually a call-over workbook →</button></form>
+    {% if info.columns %}
+    <h2 style="margin:20px 0 8px">What each column was read as</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Meaning</th><th>Column in your file</th></tr></thead>
+      <tbody>{% for f, col in info.columns.items %}<tr><td><b>{{ f|title }}</b></td><td>{{ col }}</td></tr>{% endfor %}</tbody></table></div>
+    <h2 style="margin:20px 0 8px">First rows</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Centre / Ref</th><th>Type</th><th>Status</th><th class="num">Amount / Count</th></tr></thead>
+      <tbody>{% for r in info.sample_rows %}<tr><td>{{ r.who }}</td><td>{{ r.category|truncatechars:50 }}</td>
+        <td>{{ r.status }}</td><td class="num">{{ r.value }}</td></tr>{% endfor %}</tbody></table></div>
+    {% endif %}
+  </div>
+  <div class="card">
+    {% if info.type and info.columns %}
+    <form method="post" action="/upload/register/confirm/" data-loading="Building your report…">{% csrf_token %}
+      <input type="hidden" name="token" value="{{ info.token }}"><input type="hidden" name="type" value="{{ info.type.id }}">
+      <div class="card-head"><div><h2>Report period</h2><p>{% if info.period_found %}Worked out from the file.{% else %}No dates found. Please set the period.{% endif %}</p></div></div>
+      <div class="grid g2" style="margin-bottom:14px">
+        <div class="field"><label>From</label><input type="date" name="start" value="{{ info.start|date:'Y-m-d' }}" required></div>
+        <div class="field"><label>To</label><input type="date" name="end" value="{{ info.end|date:'Y-m-d' }}" required></div>
+      </div>
+      <dl class="kv"><dt>Report</dt><dd><b>{{ info.type.name }}</b></dd><dt>Sheet used</dt><dd>'{{ info.sheet }}'</dd>
+        <dt>Rows read</dt><dd><b>{{ info.records }}</b></dd></dl>
+      <button class="btn primary big" style="width:100%;justify-content:center;margin-top:20px">Build report →</button>
+    </form>
+    {% endif %}
+    <a href="/upload/" class="btn" style="width:100%;justify-content:center;margin-top:10px">Choose a different file</a>
+  </div>
+</div>
+{% endblock %}

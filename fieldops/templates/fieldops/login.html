@@ -1,0 +1,10 @@
+{% extends "fieldops/_auth_base.html" %}
+{% block content %}
+<h1 style="font-size:22px;margin-bottom:16px">Sign in</h1>
+{% if error %}<div class="alert err">{{ error }}</div>{% endif %}
+<form method="post">{% csrf_token %}<input type="hidden" name="next" value="{{ next }}">
+  <div class="field"><label>Username</label><input name="username" autocomplete="username" autocapitalize="none" required autofocus></div>
+  <div class="field"><label>Password</label><input name="password" type="password" autocomplete="current-password" required></div>
+  <button class="btn primary big" style="width:100%;justify-content:center">Sign in</button></form>
+{% if first_run %}<div class="alert warn" style="margin:16px 0 0">First time here? <a href="/accounts/setup/">Create the administrator account →</a></div>{% endif %}
+{% endblock %}

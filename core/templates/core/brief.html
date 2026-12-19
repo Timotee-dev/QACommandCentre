@@ -1,0 +1,52 @@
+{% extends "core/base.html" %}{% load qa %}
+{% block title %}Monday brief{% endblock %}
+{% block content %}
+<style>
+@media print { .side, .no-print { display: none !important; } .shell { display: block; } .main { padding: 0; max-width: none; }
+  body { background: #fff; font-size: 11.5px; } .card { box-shadow: none; border: 1px solid #ddd; padding: 12px 14px; } .grid { gap: 10px; margin-bottom: 10px; }
+  .brief-head, .action, .pill, .delta, .streak { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .kpi .value { font-size: 22px; margin: 2px 0; } .kpi .label { font-size: 10px; } @page { size: A4; margin: 10mm; }
+  .grid.g4 { grid-template-columns: repeat(4, 1fr) !important; } .grid.g2 { grid-template-columns: 1fr 1fr !important; }
+  td, th { padding: 4px 6px; } .list li { padding: 4px 0; } h2 { font-size: 13px; } .brief-head { padding: 10px 16px; margin-bottom: 8px; }
+  .brief-head h1 { font-size: 18px; } .action { padding: 8px 12px; margin-bottom: 10px; font-size: 12.5px; } .card p { font-size: 10.5px; }
+  body { font-size: 10.5px; } .others li:nth-child(n+4) { display: none; } .small { font-size: 10px; } }
+.brief-head { background: linear-gradient(120deg, var(--red), var(--maroon)); color: #fff; border-radius: var(--radius); padding: 18px 24px; margin-bottom: 14px; }
+.brief-head h1 { color: #fff; font-size: 22px; } .action { border-left: 5px solid var(--maroon); background: var(--red-soft); padding: 12px 16px; border-radius: 10px; margin-bottom: 14px; font-size: 15px; }
+</style>
+{% if not b %}<div class="card empty">Upload a call-over file to get your Monday brief.</div>
+{% else %}
+<div class="top no-print"><div><h1>Monday brief</h1><p>One page to read before your first meeting. Print it, save it as PDF, or email it to yourself to read on your phone.</p></div>
+  <div class="actions"><form method="get"><select name="period" class="sel" onchange="this.form.submit()">{% for p in periods %}<option value="{{ p.pk }}" {% if p.pk == b.cur.pk %}selected{% endif %}>{{ p.label_long }}</option>{% endfor %}</select></form>
+    <button class="btn" onclick="window.print()">🖨 Print / Save as PDF</button>
+    <a class="btn primary" href="/brief/?period={{ b.cur.pk }}&eml=1">✉️ Email it to me (Outlook)</a></div></div>
+
+<div class="brief-head"><div class="small" style="opacity:.85;font-weight:700;letter-spacing:.06em">MONDAY BRIEF · QUALITY ASSURANCE</div><h1>Call-over week {{ b.cur.label_long }}</h1></div>
+<div class="action"><b>Do this first:</b> {{ b.action }}</div>
+<div class="grid g4">{% for n, v, d in b.numbers %}<div class="card kpi"><div class="label">{{ n }}</div><div class="value">{{ v }}</div>
+  <div class="sub">{% if d %}<span class="delta {% if d.good %}good{% elif d.good == False %}bad{% endif %}">{{ d.text }}</span> vs last week{% else %}&nbsp;{% endif %}</div></div>{% endfor %}</div>
+<div class="card" style="margin-bottom:14px"><p style="margin:0">{{ b.summary }}</p></div>
+<div class="grid g2">
+  <div class="card"><h2 style="margin-bottom:8px">Top 5 problem centres</h2>
+    {% if b.problems %}<table><thead><tr><th>Centre</th><th class="num">Days</th><th class="c">Weeks in a row</th><th>Reason given</th></tr></thead><tbody>
+    {% for p in b.problems %}<tr><td><b>{{ p.centre.name }}</b><div class="small muted">{{ p.region }}</div></td><td class="num">{{ p.days|num }}</td>
+      <td class="c">{% if p.streak >= 2 %}<span class="streak">🔥 {{ p.streak }}</span>{% else %}1{% endif %}</td><td class="small">{{ p.reason|default:"—" }}</td></tr>{% endfor %}</tbody></table>
+    {% else %}<div class="empty">No defaulters this week. 🎉</div>{% endif %}</div>
+  <div class="card"><h2 style="margin-bottom:8px">Outstanding</h2><ul class="list">
+    <li><span>Follow-up emails to send</span><b>{{ b.fo.to_send }}</b></li>
+    <li><span>Awaiting a reply</span><b>{{ b.fo.awaiting }}</b></li>
+    <li><span>Overdue for a reply</span><b style="color:var(--red)">{{ b.fo.overdue }}</b></li>
+    {% for r in b.reminders %}<li><span>{{ r.r.name }}</span><span class="pill {{ r.css }}">{{ r.state }}</span></li>{% endfor %}</ul>
+    {% if b.why.misses %}<p class="small muted" style="margin:10px 0 0">Reasons recorded for {{ b.why.explained }} of {{ b.why.misses }} misses this week{% if b.why.explained %}: {% for k, v in b.why.kinds.items %}{% if v %}{% for kk, l in b.kind_labels.items %}{% if kk == k %}{{ l }} {{ v }}{% endif %}{% endfor %} {% endif %}{% endfor %}{% endif %}.</p>{% endif %}</div>
+</div>
+<div class="grid g2">
+  <div class="card"><h2 style="margin-bottom:8px">Lowest scorecard{% if b.scorecard %} · {{ b.scorecard.label }}{% endif %}</h2>
+    {% if b.bottom %}<ul class="list">{% for r in b.bottom %}<li><span><b>{{ r.centre.name }}</b> <span class="small muted">{{ r.region|title }}</span></span><span class="pill bad">{{ r.score }} · {{ r.grade }}</span></li>{% endfor %}</ul>
+    {% else %}<div class="empty">No scorecard yet.</div>{% endif %}</div>
+  <div class="card"><h2 style="margin-bottom:8px">Other reports</h2>
+    {% if b.others %}<ul class="list others">{% for r in b.others|slice:":5" %}<li class="small"><span><b>{{ r.display_name }}</b> <span class="muted">{{ r.label }}</span></span>
+      {% if r.summary.status_known %}<span>{{ r.summary.open|num }} {{ r.summary.labels.open|lower }}</span>{% else %}<span>{{ r.summary.total|num }}</span>{% endif %}</li>{% endfor %}</ul>
+    {% else %}<div class="empty">None uploaded.</div>{% endif %}</div>
+</div>
+<p class="small muted">Generated by QA Command Centre · {% now "j F Y, H:i" %}</p>
+{% endif %}
+{% endblock %}

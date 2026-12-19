@@ -1,0 +1,600 @@
+{
+  "_note": "Report types the app recognises (besides call-over). Each one says how to spot the file, which column headings mean what, and which status words mean 'open'. Add a new block to support a new report.",
+  "types": [
+    {
+      "id": "exceptions",
+      "name": "QA Exception Report (RQAM)",
+      "title": "Quality Assurance Exception Report",
+      "unit": "exception",
+      "file_keywords": [
+        "rqam",
+        "exception",
+        "qa report",
+        "detailed report",
+        "qa detailed"
+      ],
+      "sheet_keywords": [
+        "rqam",
+        "exception",
+        "detailed",
+        "qa"
+      ],
+      "signature_headers": [
+        "exception",
+        "risk",
+        "finding"
+      ],
+      "anchor": [
+        "centre"
+      ],
+      "fields": {
+        "centre": [
+          "service centre",
+          "service center",
+          "branch",
+          "branch name",
+          "sol name",
+          "centre",
+          "center",
+          "location"
+        ],
+        "region": [
+          "region",
+          "zone"
+        ],
+        "area": [
+          "area",
+          "area office"
+        ],
+        "category": [
+          "exception",
+          "exception type",
+          "exception description",
+          "nature of exception",
+          "finding",
+          "observation",
+          "issue",
+          "exception category",
+          "category"
+        ],
+        "severity": [
+          "risk",
+          "risk level",
+          "risk rating",
+          "risk category",
+          "severity",
+          "rating",
+          "impact",
+          "priority"
+        ],
+        "status": [
+          "status",
+          "closure status",
+          "resolution status",
+          "exception status",
+          "open closed"
+        ],
+        "count": [
+          "no of exceptions",
+          "no. of exceptions",
+          "number of exceptions",
+          "exception count",
+          "count",
+          "volume"
+        ],
+        "date": [
+          "date",
+          "review date",
+          "exception date",
+          "date logged",
+          "date raised"
+        ],
+        "ref": [
+          "sol id",
+          "sol",
+          "ticket",
+          "ticket id",
+          "reference"
+        ]
+      },
+      "open_words": [
+        "open",
+        "pending",
+        "outstanding",
+        "unresolved",
+        "not resolved",
+        "not closed",
+        "in progress",
+        "ongoing"
+      ],
+      "closed_words": [
+        "closed",
+        "resolved",
+        "regularised",
+        "regularized",
+        "treated",
+        "done",
+        "rectified"
+      ],
+      "labels": {
+        "open": "Open",
+        "closed": "Closed",
+        "rate": "closure rate"
+      }
+    },
+    {
+      "id": "gl_overage",
+      "name": "GL Overage / Suspense Review",
+      "title": "GL Performance Review",
+      "unit": "open item",
+      "file_keywords": [
+        "gl",
+        "suspense",
+        "overage",
+        "ledger",
+        "exposure"
+      ],
+      "sheet_keywords": [
+        "consolidated",
+        "exposure",
+        "gl",
+        "suspense",
+        "overage",
+        "detail"
+      ],
+      "signature_headers": [
+        "gl",
+        "ledger",
+        "currency",
+        "balance",
+        "exposure"
+      ],
+      "anchor": [
+        "category",
+        "ref"
+      ],
+      "fields": {
+        "category": [
+          "gl name",
+          "gl description",
+          "gl account name",
+          "ledger name",
+          "ledger",
+          "gl category",
+          "gl",
+          "account name",
+          "category"
+        ],
+        "ref": [
+          "gl account",
+          "gl number",
+          "gl no",
+          "gl code",
+          "account number",
+          "account no",
+          "account"
+        ],
+        "amount": [
+          "amount",
+          "balance",
+          "exposure",
+          "outstanding amount",
+          "outstanding balance",
+          "lcy amount",
+          "ngn amount",
+          "value",
+          "naira equivalent"
+        ],
+        "currency": [
+          "currency",
+          "ccy",
+          "curr",
+          "currency code"
+        ],
+        "age": [
+          "age",
+          "age days",
+          "age in days",
+          "days outstanding",
+          "ageing",
+          "aging",
+          "no of days",
+          "days"
+        ],
+        "date": [
+          "value date",
+          "transaction date",
+          "tran date",
+          "posting date",
+          "date"
+        ],
+        "centre": [
+          "service centre",
+          "branch",
+          "branch name",
+          "sol name",
+          "centre"
+        ],
+        "region": [
+          "region",
+          "zone"
+        ],
+        "status": [
+          "status",
+          "remark",
+          "remarks"
+        ]
+      },
+      "open_words": [
+        "open",
+        "outstanding",
+        "unreconciled",
+        "pending",
+        "not cleared",
+        "uncleared",
+        "unresolved"
+      ],
+      "closed_words": [
+        "closed",
+        "cleared",
+        "reconciled",
+        "resolved",
+        "regularised",
+        "regularized"
+      ],
+      "labels": {
+        "open": "Outstanding",
+        "closed": "Cleared",
+        "rate": "clearance rate"
+      }
+    },
+    {
+      "id": "cctv",
+      "name": "CCTV Camera Coverage Audit",
+      "title": "CCTV Camera Coverage Audit Report",
+      "unit": "centre",
+      "file_keywords": [
+        "cctv",
+        "camera",
+        "surveillance"
+      ],
+      "sheet_keywords": [
+        "cctv",
+        "camera",
+        "audit"
+      ],
+      "signature_headers": [
+        "cctv",
+        "camera",
+        "coverage",
+        "dvr",
+        "nvr"
+      ],
+      "anchor": [
+        "centre"
+      ],
+      "fields": {
+        "centre": [
+          "service centre",
+          "service center",
+          "branch",
+          "branch name",
+          "sol name",
+          "centre",
+          "center",
+          "location"
+        ],
+        "region": [
+          "region",
+          "zone"
+        ],
+        "area": [
+          "area",
+          "area office"
+        ],
+        "category": [
+          "deficiency",
+          "deficiencies",
+          "observation",
+          "finding",
+          "issue",
+          "camera status",
+          "status of cameras",
+          "remark",
+          "remarks",
+          "comment",
+          "coverage"
+        ],
+        "status": [
+          "status",
+          "overall status",
+          "functional status",
+          "compliance status",
+          "audit status",
+          "flag",
+          "flagged"
+        ],
+        "severity": [
+          "risk",
+          "severity",
+          "priority",
+          "rating"
+        ],
+        "count": [
+          "no of faulty cameras",
+          "faulty cameras",
+          "cameras faulty",
+          "no of deficiencies",
+          "number of deficiencies"
+        ],
+        "date": [
+          "audit date",
+          "date",
+          "inspection date"
+        ],
+        "ref": [
+          "sol id",
+          "sol"
+        ]
+      },
+      "open_words": [
+        "faulty",
+        "not functional",
+        "not working",
+        "non functional",
+        "deficient",
+        "bad",
+        "partial",
+        "non-compliant",
+        "non compliant",
+        "flagged",
+        "blind spot",
+        "no coverage",
+        "down",
+        "yes"
+      ],
+      "closed_words": [
+        "functional",
+        "working",
+        "ok",
+        "good",
+        "compliant",
+        "satisfactory",
+        "full coverage",
+        "no issue",
+        "none",
+        "nil",
+        "no"
+      ],
+      "labels": {
+        "open": "Flagged",
+        "closed": "Compliant",
+        "rate": "compliance rate"
+      },
+      "count_rows": true,
+      "count_label": "faulty cameras",
+      "categories_open_only": true
+    },
+    {
+      "id": "bvn_equipment",
+      "name": "BVN Enrolment Machines & Data Card Printers",
+      "title": "Status of BVN Enrolment Machines & Data Card Printers",
+      "unit": "device issue",
+      "file_keywords": [
+        "bvn",
+        "enrolment",
+        "enrollment",
+        "printer",
+        "data card"
+      ],
+      "sheet_keywords": [
+        "bvn",
+        "enrol",
+        "printer",
+        "equipment",
+        "device",
+        "machine"
+      ],
+      "signature_headers": [
+        "bvn",
+        "printer",
+        "machine",
+        "device",
+        "enrolment",
+        "enrollment"
+      ],
+      "anchor": [
+        "centre"
+      ],
+      "fields": {
+        "centre": [
+          "service centre",
+          "service center",
+          "branch",
+          "branch name",
+          "sol name",
+          "centre",
+          "center",
+          "location"
+        ],
+        "region": [
+          "region",
+          "zone"
+        ],
+        "area": [
+          "area",
+          "area office"
+        ],
+        "ref": [
+          "device",
+          "device type",
+          "machine",
+          "equipment",
+          "asset",
+          "item"
+        ],
+        "category": [
+          "issue",
+          "issue category",
+          "fault",
+          "problem",
+          "nature of fault",
+          "category",
+          "observation",
+          "remark",
+          "remarks"
+        ],
+        "status": [
+          "status",
+          "machine status",
+          "printer status",
+          "functional status",
+          "working status",
+          "bvn machine status"
+        ],
+        "severity": [
+          "impact",
+          "severity",
+          "priority"
+        ],
+        "date": [
+          "date reported",
+          "date",
+          "report date"
+        ]
+      },
+      "open_words": [
+        "faulty",
+        "not working",
+        "not functional",
+        "down",
+        "disrupted",
+        "disruption",
+        "bad",
+        "pending",
+        "unserviceable",
+        "awaiting",
+        "remodel",
+        "closed for"
+      ],
+      "closed_words": [
+        "working",
+        "functional",
+        "ok",
+        "good",
+        "resolved",
+        "fixed",
+        "repaired",
+        "serviceable"
+      ],
+      "labels": {
+        "open": "Not working",
+        "closed": "Resolved",
+        "rate": "resolution rate"
+      }
+    },
+    {
+      "id": "charges_review",
+      "name": "Charges & VAT Compliance Review",
+      "title": "Charges & VAT Compliance Review",
+      "unit": "transaction",
+      "file_keywords": [
+        "charge",
+        "vat",
+        "rtd",
+        "cheque",
+        "commission",
+        "fee"
+      ],
+      "sheet_keywords": [
+        "charge",
+        "vat",
+        "rtd",
+        "cheque",
+        "review"
+      ],
+      "signature_headers": [
+        "vat",
+        "charge",
+        "cheque",
+        "commission",
+        "lien"
+      ],
+      "anchor": [
+        "ref",
+        "category"
+      ],
+      "fields": {
+        "ref": [
+          "account number",
+          "account no",
+          "acct no",
+          "account",
+          "customer account",
+          "nuban"
+        ],
+        "category": [
+          "observation",
+          "review comment",
+          "finding",
+          "charge status",
+          "category",
+          "remark",
+          "remarks",
+          "comment",
+          "status"
+        ],
+        "amount": [
+          "amount undercharged",
+          "undercharged amount",
+          "shortfall",
+          "charge",
+          "charges",
+          "fee",
+          "commission",
+          "amount"
+        ],
+        "centre": [
+          "service centre",
+          "branch",
+          "branch name",
+          "sol name",
+          "centre"
+        ],
+        "region": [
+          "region",
+          "zone"
+        ],
+        "date": [
+          "transaction date",
+          "value date",
+          "date"
+        ]
+      },
+      "open_words": [
+        "undercharged",
+        "under charged",
+        "not charged",
+        "not funded",
+        "overcharged",
+        "uncharged",
+        "exception",
+        "no vat"
+      ],
+      "closed_words": [
+        "appropriately charged",
+        "correctly charged",
+        "charged",
+        "correct",
+        "ok",
+        "compliant"
+      ],
+      "labels": {
+        "open": "Exceptions",
+        "closed": "Correctly charged",
+        "rate": "compliance rate"
+      },
+      "categories_open_only": true
+    }
+  ]
+}

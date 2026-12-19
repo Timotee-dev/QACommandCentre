@@ -1,0 +1,46 @@
+{% extends "core/base.html" %}{% load qa %}
+{% block title %}Compare periods{% endblock %}
+{% block content %}
+<div class="top"><div><h1>Compare periods</h1><p>Pick two periods. See what improved, what got worse, and get the comparison deck.</p></div>
+  {% if res %}<a class="btn primary big" href="?{{ query }}{% if query %}&{% endif %}deck=1">⬇ Comparison deck</a>{% endif %}</div>
+<div class="chips" style="margin-bottom:14px"><a class="chip {% if kind == 'callover' %}bad{% endif %}" href="?kind=callover">Call-over</a>
+  {% for k, g in regs.items %}<a class="chip {% if kind == k %}bad{% endif %}" href="?kind={{ k }}">{{ g.name }}</a>{% endfor %}</div>
+<form method="get" class="card" style="display:flex;gap:14px;align-items:flex-end;flex-wrap:wrap;margin-bottom:18px">
+  <input type="hidden" name="kind" value="{{ kind }}">
+  <div class="field"><label>First period</label><select name="a" class="sel">{% for o in options %}<option value="{{ o.value }}" {% if o.value == a %}selected{% endif %}>{{ o.label }}</option>{% endfor %}</select></div>
+  <div style="padding-bottom:10px;font-weight:700" class="muted">vs</div>
+  <div class="field"><label>Second period</label><select name="b" class="sel">{% for o in options %}<option value="{{ o.value }}" {% if o.value == b %}selected{% endif %}>{{ o.label }}</option>{% endfor %}</select></div>
+  <button class="btn primary">Compare</button></form>
+{% if not res %}<div class="card empty">{% if options|length < 2 %}Need at least two periods of this report to compare.{% else %}Pick two periods above.{% endif %}</div>
+{% else %}
+<div class="grid g21">
+  <div class="card"><div class="card-head"><div><h2>{{ res.title }}</h2><p>{{ res.a }} → {{ res.b }}</p></div></div>
+    <table><thead><tr><th>Measure</th><th class="num">{{ res.a }}</th><th class="num">{{ res.b }}</th><th class="num">Change</th></tr></thead>
+    <tbody>{% for m in res.metrics %}<tr><td><b>{{ m.name }}</b></td><td class="num">{{ m.a|num }}</td><td class="num">{{ m.b|num }}</td>
+      <td class="num"><span class="delta {% if m.good %}good{% elif m.good == False %}bad{% endif %}">{% if m.diff > 0 %}▲{% elif m.diff < 0 %}▼{% endif %} {{ m.diff|num }}</span></td></tr>{% endfor %}</tbody></table></div>
+  <div class="card"><h2 style="margin-bottom:10px">Key takeaways</h2><ul style="margin:0;padding-left:18px;line-height:1.7">{% for t in res.takeaways %}<li>{{ t }}</li>{% endfor %}</ul></div>
+</div>
+<div class="grid g2">
+  <div class="card"><div class="card-head"><div><h2>✅ Improved most</h2></div></div>
+    {% if res.improved %}<table><tbody>{% for m in res.improved %}<tr><td>{% if m.centre %}<a href="/centres/{{ m.centre.pk }}/"><b>{{ m.centre.name }}</b></a>{% else %}<b>{{ m.name }}</b>{% endif %}</td>
+      <td class="num muted">{{ m.a|num }}{% if not res.count_mode %}%{% endif %} → {{ m.b|num }}{% if not res.count_mode %}%{% endif %}</td><td class="num"><span class="delta good">{{ m.change|num }}</span></td></tr>{% endfor %}</tbody></table>
+    {% else %}<div class="empty">None.</div>{% endif %}</div>
+  <div class="card"><div class="card-head"><div><h2>⚠️ Deteriorated most</h2></div></div>
+    {% if res.worsened %}<table><tbody>{% for m in res.worsened %}<tr><td>{% if m.centre %}<a href="/centres/{{ m.centre.pk }}/"><b>{{ m.centre.name }}</b></a>{% else %}<b>{{ m.name }}</b>{% endif %}</td>
+      <td class="num muted">{{ m.a|num }}{% if not res.count_mode %}%{% endif %} → {{ m.b|num }}{% if not res.count_mode %}%{% endif %}</td><td class="num"><span class="delta bad">{{ m.change|num }}</span></td></tr>{% endfor %}</tbody></table>
+    {% else %}<div class="empty">None.</div>{% endif %}</div>
+</div>
+{% if res.regions %}<div class="card" style="margin-bottom:18px"><div class="card-head"><div><h2>By region</h2><p>{% if res.count_mode %}Number of {{ res.unit }}s{% else %}Compliance rate %{% endif %}</p></div></div><div class="chart-box"><canvas id="reg"></canvas></div></div>{% endif %}
+{% if res.cats %}<div class="card"><div class="card-head"><div><h2>By type</h2></div></div><div class="chart-box"><canvas id="cat"></canvas></div></div>{% endif %}
+{% endif %}
+{% endblock %}
+{% block scripts %}{% if res %}
+<script>
+const two = (id, labels, a, b) => { const el = document.getElementById(id); if (!el) return;
+  new Chart(el, { type: 'bar', data: { labels, datasets: [{ label: "{{ res.a|escapejs }}", data: a, backgroundColor: '#C9C9CF', borderRadius: 5 },
+    { label: "{{ res.b|escapejs }}", data: b, backgroundColor: '#C0272D', borderRadius: 5 }] },
+    options: { maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } }, scales: { x: { grid: { display: false } }, y: { beginAtZero: true } } } }); };
+two('reg', [{% for r in res.regions %}"{{ r.region|escapejs }}",{% endfor %}], [{% for r in res.regions %}{{ r.a|default:0 }},{% endfor %}], [{% for r in res.regions %}{{ r.b|default:0 }},{% endfor %}]);
+two('cat', [{% for c in res.cats %}"{{ c.name|truncatechars:30|escapejs }}",{% endfor %}], [{% for c in res.cats %}{{ c.a }},{% endfor %}], [{% for c in res.cats %}{{ c.b }},{% endfor %}]);
+</script>{% endif %}
+{% endblock %}

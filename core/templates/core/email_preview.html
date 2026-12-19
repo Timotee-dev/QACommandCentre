@@ -1,0 +1,30 @@
+{% extends "core/base.html" %}
+{% block title %}Email summary{% endblock %}
+{% block content %}
+<div class="top"><div><a class="small" href="{{ back }}">← Back to report</a><h1 style="margin-top:6px">Email summary</h1><p>{{ title }}</p></div>
+  <div class="actions">
+    <a class="btn primary big" href="{{ download }}">✉️ Open in Outlook (deck attached)</a>
+    <button class="btn" id="copy">⧉ Copy email</button>
+  </div></div>
+<div class="alert warn">ℹ️ "Open in Outlook" downloads a ready-made draft. Open it and Outlook shows a new email you can check, add recipients to, and send. Nothing is sent automatically.</div>
+<div class="card">
+  <dl class="kv" style="margin-bottom:14px"><dt>To</dt><dd>{{ em.to|default:"(add recipients in Outlook, or set them in config.json)" }}</dd>
+    {% if em.cc %}<dt>CC</dt><dd>{{ em.cc }}</dd>{% endif %}<dt>Subject</dt><dd><b>{{ em.subject }}</b></dd></dl>
+  <div id="body" style="border:1px solid var(--line);border-radius:10px;padding:20px;background:#fff">{{ em.html|safe }}</div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.getElementById('copy').addEventListener('click', async (e) => {
+  const html = document.getElementById('body').innerHTML;
+  try {
+    await navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([html], { type: 'text/html' }),
+      'text/plain': new Blob([document.getElementById('body').innerText], { type: 'text/plain' }) })]);
+  } catch (err) {
+    const r = document.createRange(); r.selectNode(document.getElementById('body'));
+    getSelection().removeAllRanges(); getSelection().addRange(r); document.execCommand('copy'); getSelection().removeAllRanges();
+  }
+  e.target.textContent = '✓ Copied. Paste into Outlook';
+});
+</script>
+{% endblock %}

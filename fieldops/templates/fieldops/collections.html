@@ -1,0 +1,13 @@
+{% extends "core/base.html" %}{% load qa %}
+{% block title %}Receipts{% endblock %}
+{% block content %}
+<div class="top"><div><h1>Receipts</h1><p>Every collection recorded by officers. Receipts can't be edited; a supervisor can void one with a reason, which raises an exception for review.</p></div></div>
+{% include "fieldops/_nav.html" with active="collections" %}
+<form method="get" class="search" style="margin-bottom:14px"><input type="search" name="q" value="{{ q }}" placeholder="Receipt number, customer, account or officer…"><input type="date" name="date" value="{{ date }}" class="sel"><button class="btn primary">Search</button></form>
+<div class="card"><div class="table-wrap"><table><thead><tr><th>Receipt</th><th>Collected</th><th>Customer</th><th>Officer</th><th>Type</th><th class="num">Amount</th><th>Flags</th></tr></thead>
+<tbody>{% for c in cols %}<tr><td><a href="/fo/collections/{{ c.pk }}/"><b>{{ c.receipt_no }}</b></a></td><td class="small">{{ c.collected_at|date:"j M H:i" }}</td>
+  <td>{{ c.customer.name }}<div class="small muted">{{ c.customer.account_no }}</div></td><td class="small">{{ c.officer.get_full_name|default:c.officer.username }}</td>
+  <td class="small">{{ c.get_kind_display }}</td><td class="num"><b>{{ c.amount|num }}</b></td>
+  <td>{% if c.voided %}<span class="pill bad">voided</span>{% endif %}{% if c.synced_offline %}<span class="pill grey">sent later</span>{% endif %}</td></tr>
+{% empty %}<tr><td colspan="7" class="empty">No receipts found.</td></tr>{% endfor %}</tbody></table></div></div>
+{% endblock %}

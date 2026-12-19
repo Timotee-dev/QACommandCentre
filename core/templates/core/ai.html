@@ -1,0 +1,74 @@
+{% extends "core/base.html" %}
+{% block title %}AI Analyst{% endblock %}
+{% block content %}
+<div class="top"><div><h1>AI Analyst</h1><p>Ask anything about your saved QA data, in plain English.</p></div>
+  <div class="actions"><a class="btn" href="/ai/context/">👁 What the AI sees</a><a class="btn" href="/ai/settings/">⚙ AI settings</a>
+    <form method="post" action="/ai/new/">{% csrf_token %}<button class="btn">＋ New conversation</button></form></div></div>
+
+{% if mock %}<div class="alert warn">🧪 Test mode: answers are simulated and no AI service is contacted.</div>{% endif %}
+{% if not st.enabled and not mock %}
+<div class="hero" style="padding:30px">
+  <div class="eyebrow">Switched off</div><h1>Turn on the AI analyst</h1>
+  <p>Add an Anthropic API key in AI settings. Only summary figures are sent, and centre names are replaced with codes
+    (you can check exactly what is sent first). Please confirm this is acceptable under the bank's data policy before switching it on.</p>
+  <div class="actions"><a class="btn" href="/ai/settings/">Open AI settings →</a><a class="btn ghost" href="/ai/context/">See what would be sent</a></div>
+</div>
+{% else %}
+{% if not has_data %}<div class="alert warn">Upload some reports first. The AI can only answer from saved data.</div>{% endif %}
+
+<div class="ai-chat">
+  {% for r in rows %}
+  <div class="ai-q" {% if forloop.last %}id="latest"{% endif %}><div class="bubble q">{{ r.q.question }}</div></div>
+  <div class="ai-a">
+    <div class="ai-avatar">AI</div>
+    <div class="bubble a">
+      {% if r.q.error %}<div class="alert err" style="margin:0">⚠️ {{ r.q.error }}</div>
+      {% else %}{{ r.html|safe }}
+        {% if r.chart_json %}<div class="chart-box" style="margin-top:12px"><canvas class="ai-chart" data-chart='{{ r.chart_json }}'></canvas></div>{% endif %}
+        <div class="ai-meta">
+          <button class="linkbtn" onclick="copyAns(this)">⧉ Copy</button>
+          <span class="muted small">{{ r.q.created|date:"j M, H:i" }}{% if r.q.tokens_in %} · {{ r.q.model }}{% endif %}</span></div>
+      {% endif %}
+    </div>
+  </div>
+  {% empty %}
+  <div class="card" style="margin-bottom:18px">
+    <h2 style="margin-bottom:10px">Try one of these</h2>
+    <div class="chips">{% for s in suggested %}<button class="chip suggest" type="button">{{ s }}</button>{% endfor %}</div>
+  </div>
+  {% endfor %}
+</div>
+
+<form method="post" class="ai-ask" data-loading="Thinking…">{% csrf_token %}
+  <input type="hidden" name="thread" value="{{ thread }}">
+  <textarea name="question" id="question" rows="2" placeholder="Ask about compliance, centres, regions, exceptions, GL, CCTV, BVN…" required></textarea>
+  <button class="btn primary big">Ask →</button>
+</form>
+{% if rows %}<div class="chips" style="margin-top:10px">{% for s in suggested|slice:":4" %}<button class="chip suggest" type="button">{{ s }}</button>{% endfor %}</div>{% endif %}
+<p class="small muted" style="margin-top:12px">AI answers can be wrong. Check important figures against the reports before you share them.</p>
+{% if past %}<div class="card" style="margin-top:18px"><h2 style="margin-bottom:8px">Earlier questions</h2><ul class="list">
+  {% for p in past %}<li><a href="/ai/?thread={{ p.thread }}">{{ p.question|truncatechars:110 }}</a><span class="muted small">{{ p.created|date:"j M" }}</span></li>{% endfor %}</ul></div>{% endif %}
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script>
+document.querySelectorAll('.suggest').forEach(b => b.addEventListener('click', () => {
+  const q = document.getElementById('question'); q.value = b.textContent.trim(); q.focus(); }));
+const qa = document.getElementById('question');
+if (qa) qa.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); qa.form.requestSubmit(); } });
+function copyAns(btn) {
+  const el = btn.closest('.bubble').cloneNode(true); el.querySelectorAll('.ai-meta, canvas').forEach(x => x.remove());
+  navigator.clipboard.writeText(el.innerText.trim()).then(() => btn.textContent = '✓ Copied');
+}
+const PAL = ['#C0272D', '#7A1418', '#A6A6A6', '#E58A8E', '#6B6B76'];
+document.querySelectorAll('.ai-chart').forEach(c => {
+  const d = JSON.parse(c.dataset.chart);
+  new Chart(c, { type: d.type === 'line' ? 'line' : 'bar',
+    data: { labels: d.labels, datasets: d.series.map((s, i) => ({ label: s.name, data: s.data, borderColor: PAL[i % 5],
+      backgroundColor: d.type === 'line' ? PAL[i % 5] : PAL[i % 5], borderRadius: 6, tension: .3, borderWidth: d.type === 'line' ? 3 : 0 })) },
+    options: { maintainAspectRatio: false, plugins: { title: { display: !!d.title, text: d.title },
+      legend: { display: d.series.length > 1, position: 'bottom' } }, scales: { y: { beginAtZero: true } } } });
+});
+const latest = document.getElementById('latest'); if (latest) latest.scrollIntoView({ block: 'start' });
+</script>
+{% endblock %}

@@ -1,0 +1,8 @@
+{% extends "core/base.html" %}
+{% block title %}What the AI sees{% endblock %}
+{% block content %}
+<div class="top"><div><a class="small" href="/ai/">← AI Analyst</a><h1 style="margin-top:6px">What the AI sees</h1>
+  <p>This is the exact data snapshot sent with each question{% if not st.share_names %}. Centre names are replaced with codes{% endif %}.</p></div>
+  <div class="actions"><button class="btn" onclick="navigator.clipboard.writeText(document.getElementById('ctx').innerText);this.textContent='✓ Copied'">⧉ Copy</button></div></div>
+<div class="card"><pre id="ctx" style="white-space:pre-wrap;font-family:Consolas,monospace;font-size:12px;margin:0;max-height:70vh;overflow:auto">{{ context }}</pre></div>
+{% endblock %}

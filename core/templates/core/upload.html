@@ -1,0 +1,32 @@
+{% extends "core/base.html" %}
+{% block title %}Upload{% endblock %}
+{% block content %}
+<div class="top"><div><h1>Upload a report file</h1><p>Call-over, exception (RQAM), GL overage, CCTV, BVN equipment or charges review. The app works out which one it is.</p></div></div>
+{% if error %}<div class="alert err">⚠️ {{ error }}</div>{% endif %}
+<form method="post" enctype="multipart/form-data" id="upform" data-loading="Reading your file…">
+  {% csrf_token %}
+  <label class="drop" id="drop">
+    <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 16V4M6 10l6-6 6 6"/><path d="M4 20h16"/></svg></div>
+    <h2>Drag the Excel file here</h2>
+    <p class="muted">or click to choose · .xlsx files · choose several files to import past weeks or months in one go</p>
+    <input type="file" name="files" id="files" accept=".xlsx,.xlsm" multiple>
+  </label>
+</form>
+<div class="steps">
+  <div class="step"><b>1</b><h2>One file</h2><p class="muted">You'll check the report type and dates (and late submissions for call-over) before it's built.</p></div>
+  <div class="step"><b>2</b><h2>Several files</h2><p class="muted">Each file is recognised and imported straight away using the dates inside it.</p></div>
+  <div class="step"><b>3</b><h2>Same period again?</h2><p class="muted">Uploading a report for a period that's already saved replaces it, so corrections are easy.</p></div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const drop = document.getElementById('drop'), input = document.getElementById('files'), form = document.getElementById('upform');
+const go = () => { if (input.files.length) { document.getElementById('loading-text').textContent =
+  input.files.length > 1 ? `Importing ${input.files.length} files…` : 'Reading your file…';
+  document.getElementById('loading').classList.add('on'); form.submit(); } };
+input.addEventListener('change', go);
+['dragenter', 'dragover'].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', ev => { input.files = ev.dataTransfer.files; go(); });
+</script>
+{% endblock %}

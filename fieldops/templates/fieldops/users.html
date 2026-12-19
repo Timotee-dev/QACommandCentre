@@ -1,0 +1,38 @@
+{% extends "core/base.html" %}
+{% block title %}Staff & branches{% endblock %}
+{% block content %}
+<div class="top"><div><h1>Staff & branches</h1><p>Who can sign in, what they can do, and which branch they belong to.</p></div></div>
+{% include "fieldops/_nav.html" with active="users" %}
+{% if msg %}<div class="alert ok">✅ {{ msg }}</div>{% endif %}{% if err %}<div class="alert err">⚠️ {{ err }}</div>{% endif %}
+{% if temp %}<div class="card" style="margin-bottom:18px;border-left:5px solid var(--maroon)"><h2>Temporary password for {{ temp.user }}</h2>
+  <p style="font-size:22px;font-family:Consolas,monospace;margin:8px 0"><b>{{ temp.pw }}</b></p>
+  <p class="small muted" style="margin:0">Shown once only. Give it to them privately (not by group chat). They must choose their own password when they first sign in.</p></div>{% endif %}
+<div class="grid g21">
+  <div class="card"><h2 style="margin-bottom:10px">Accounts</h2><div class="table-wrap"><table>
+    <thead><tr><th>User</th><th>Role & branch</th><th>Staff code</th><th>Status</th><th></th></tr></thead>
+    <tbody>{% for u in users %}<tr><td><b>{{ u.get_full_name|default:u.username }}</b><div class="small muted">{{ u.username }}</div></td>
+      <td><form method="post" style="display:flex;gap:6px;align-items:center">{% csrf_token %}<input type="hidden" name="action" value="role"><input type="hidden" name="pk" value="{{ u.pk }}">
+        <select name="role" class="sel" style="padding:6px 8px">{% for v, l in roles %}<option value="{{ v }}" {% if u.profile.role == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+        <select name="branch" class="sel" style="padding:6px 8px"><option value="">—</option>{% for b in all_branches %}<option value="{{ b.pk }}" {% if u.profile.branch_id == b.pk %}selected{% endif %}>{{ b.code }}</option>{% endfor %}</select>
+        {% if u != request.user %}<button class="linkbtn">Save</button>{% endif %}</form></td>
+      <td class="small">{{ u.profile.staff_code|default:"—" }}</td>
+      <td>{% if not u.is_active %}<span class="pill grey">Deactivated</span>{% elif u.profile.locked_until and u.profile.locked_until > now %}<span class="pill bad">Locked</span>{% else %}<span class="pill good">Active</span>{% endif %}{% if u.profile.must_change_password %} <span class="pill warn">temp password</span>{% endif %}</td>
+      <td class="num" style="white-space:nowrap"><form method="post" style="display:inline">{% csrf_token %}<input type="hidden" name="action" value="reset"><input type="hidden" name="pk" value="{{ u.pk }}"><button class="linkbtn">Reset password</button></form>
+        {% if u != request.user %} · <form method="post" style="display:inline">{% csrf_token %}<input type="hidden" name="action" value="toggle"><input type="hidden" name="pk" value="{{ u.pk }}"><button class="linkbtn">{% if u.is_active %}Deactivate{% else %}Reactivate{% endif %}</button></form>{% endif %}</td></tr>{% endfor %}</tbody></table></div></div>
+  <div>
+    <form method="post" class="card" style="display:grid;gap:10px;margin-bottom:18px">{% csrf_token %}<input type="hidden" name="action" value="user"><h2>Add a staff member</h2>
+      <div class="field"><label>Full name</label><input name="full_name" required></div>
+      <div class="field"><label>Username</label><input name="username" autocapitalize="none" required></div>
+      <div class="field"><label>Role</label><select name="role" class="sel">{% for v, l in roles %}<option value="{{ v }}" {% if v == 'officer' %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+      <div class="field"><label>Branch</label><select name="branch" class="sel"><option value="">— (admin / QA only)</option>{% for b in all_branches %}<option value="{{ b.pk }}">{{ b.name }} ({{ b.code }})</option>{% endfor %}</select></div>
+      <div class="field"><label>Staff code (required for officers)</label><input name="staff_code" placeholder="e.g. OFF001"></div>
+      <div class="field"><label>Phone</label><input name="phone"></div>
+      <button class="btn primary">Create account</button></form>
+    <form method="post" class="card" style="display:grid;gap:10px">{% csrf_token %}<input type="hidden" name="action" value="branch"><h2>Add or edit a branch</h2>
+      <div class="grid g2" style="margin:0"><div class="field"><label>Code</label><input name="code" required placeholder="LKJ"></div><div class="field"><label>Region</label><input name="region"></div></div>
+      <div class="field"><label>Name</label><input name="name" required placeholder="Lokoja Branch"></div>
+      <button class="btn">Save branch</button>
+      {% if all_branches %}<p class="small muted" style="margin:0">{% for b in all_branches %}{{ b.code }} {{ b.name }}{% if not forloop.last %} · {% endif %}{% endfor %}</p>{% endif %}</form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,49 @@
+{% extends "core/base.html" %}{% load qa %}
+{% block title %}Check & confirm{% endblock %}
+{% block content %}
+<div class="top"><div><h1>Check & confirm</h1><p>{{ info.name }}</p></div></div>
+{% if error %}<div class="alert err">⚠️ {{ error }}</div>{% endif %}
+{% if info.existing %}<div class="alert warn">ℹ️ A report for {{ info.existing.label_long }} is already saved. Confirming will replace it with this file.</div>{% endif %}
+{% for w in info.warnings %}<div class="alert warn">ℹ️ {{ w }}</div>{% endfor %}
+
+<form method="post" action="/upload/confirm/" data-loading="Building your report…">
+  {% csrf_token %}
+  <input type="hidden" name="token" value="{{ info.token }}">
+  <div class="grid g21">
+    <div class="card">
+      <div class="card-head"><div><h2>Did any centre submit late?</h2>
+        <p>Tick them and they move to 100% Compliance. Every number and slide is recalculated. Leave blank if none.</p></div>
+        <span class="pill grey" id="picked">0 selected</span></div>
+      {% if info.outstanding_names %}
+      <div class="picker">{% for n in info.outstanding_names %}
+        <label><input type="checkbox" name="late" value="{{ n }}">{{ n }}</label>{% endfor %}</div>
+      {% else %}<div class="empty">No centre has outstanding returns in this file. 🎉</div>{% endif %}
+    </div>
+    <div class="card">
+      <div class="card-head"><div><h2>Report period</h2><p>{% if info.period_found %}Filled in from the dates in the file.{% else %}No dates found in the file. Please set the period.{% endif %}</p></div></div>
+      <div class="grid g2" style="margin-bottom:14px">
+        <div class="field"><label>From</label><input type="date" name="start" value="{{ info.start|date:'Y-m-d' }}" required></div>
+        <div class="field"><label>To</label><input type="date" name="end" value="{{ info.end|date:'Y-m-d' }}" required></div>
+      </div>
+      <h2 style="margin:6px 0 10px">What I found</h2>
+      <dl class="kv">
+        <dt>Outstanding</dt><dd><b>{{ info.outstanding_names|length }}</b> centres</dd>
+        <dt>Completed sheet</dt><dd><b>{{ info.completed_count }}</b> centres</dd>
+        <dt>Exceptions</dt><dd>{% if info.exception_rows %}<b>{{ info.exception_rows }}</b> records{% else %}<span class="muted">no exception sheet</span>{% endif %}</dd>
+        {% for role, sheet in info.sheets.items %}<dt>{{ role|title }} sheet</dt><dd>'{{ sheet }}'</dd>{% endfor %}
+      </dl>
+      <button class="btn primary big" style="width:100%;justify-content:center;margin-top:20px">Build report →</button>
+      <a href="/upload/" class="btn" style="width:100%;justify-content:center;margin-top:10px">Choose a different file</a>
+    </div>
+  </div>
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+const boxes = document.querySelectorAll('input[name=late]'), picked = document.getElementById('picked');
+boxes.forEach(b => b.addEventListener('change', () => {
+  const n = [...boxes].filter(x => x.checked).length;
+  picked.textContent = n + ' selected'; picked.className = 'pill ' + (n ? 'good' : 'grey');
+}));
+</script>
+{% endblock %}

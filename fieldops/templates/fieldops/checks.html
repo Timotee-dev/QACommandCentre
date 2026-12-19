@@ -1,0 +1,17 @@
+{% extends "core/base.html" %}{% load qa %}
+{% block title %}End-of-day checks{% endblock %}
+{% block content %}
+<div class="top"><div><h1>End-of-day checks</h1><p>Each officer's collections compared with what was paid in for that day. Deposit deadline {{ deadline|time:"H:i" }}. The check runs by itself every evening; you can also run it now.</p></div>
+  <div class="actions"><form method="get" class="search"><input type="date" name="date" value="{{ day|date:'Y-m-d' }}" onchange="this.form.submit()"></form>
+  {% if role != 'teller' %}<form method="post" action="/fo/checks/run/" data-loading="Running the check…">{% csrf_token %}<input type="hidden" name="date" value="{{ day|date:'Y-m-d' }}"><button class="btn primary">Run check for {{ day|date:"j M" }}</button></form>{% endif %}</div></div>
+{% include "fieldops/_nav.html" with active="checks" %}
+{% if msg %}<div class="alert ok">✅ {{ msg }}</div>{% endif %}
+<div class="card"><div class="table-wrap"><table><thead><tr><th>Officer</th><th>Branch</th><th class="num">Receipts</th><th class="num">Collected</th><th class="num">Paid in</th><th class="num">On time</th><th class="num">Difference</th><th>Result</th><th>Checked</th></tr></thead>
+<tbody>{% for c in checks %}<tr><td><b>{{ c.officer.get_full_name|default:c.officer.username }}</b><div class="small muted">{{ c.officer.profile.staff_code }}</div></td><td class="muted">{{ c.branch.name }}</td>
+  <td class="num">{{ c.receipts }}</td><td class="num">{{ c.collected|num }}</td><td class="num">{{ c.deposited|num }}</td><td class="num">{{ c.deposited_on_time|num }}</td>
+  <td class="num"><b style="color:{% if c.difference < 0 %}var(--red){% elif c.difference > 0 %}#B26A00{% else %}inherit{% endif %}">{{ c.difference|num }}</b></td>
+  <td><span class="pill {% if c.status == 'balanced' %}good{% elif c.status == 'short' %}bad{% elif c.status == 'nothing' %}grey{% else %}warn{% endif %}">{{ c.get_status_display }}</span></td>
+  <td class="small muted">{{ c.checked_at|date:"j M H:i" }}</td></tr>
+{% empty %}<tr><td colspan="9" class="empty">No check for this day yet.</td></tr>{% endfor %}</tbody></table></div></div>
+{% if days %}<p class="small muted">Recent checks: {% for d in days %}<a href="?date={{ d|date:'Y-m-d' }}">{{ d|date:"j M" }}</a>{% if not forloop.last %} · {% endif %}{% endfor %}</p>{% endif %}
+{% endblock %}

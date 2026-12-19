@@ -1,0 +1,27 @@
+{% extends "core/base.html" %}{% load qa %}
+{% block title %}Deposits{% endblock %}
+{% block content %}
+<div class="top"><div><h1>Deposits</h1><p>Cash each officer paid into the bank. Recorded by a teller or supervisor, never by the officer, so the two records check each other.</p></div></div>
+{% include "fieldops/_nav.html" with active="deposits" %}
+{% if msg %}<div class="alert ok">✅ {{ msg }}</div>{% endif %}{% if err %}<div class="alert err">⚠️ {{ err }}</div>{% endif %}
+{% if problems %}<div class="alert warn" style="display:block">{% for p in problems %}<div>{{ p }}</div>{% endfor %}</div>{% endif %}
+<div class="grid g21">
+  <div class="card"><div class="card-head"><div><h2>Recent deposits</h2></div></div>
+    <div class="table-wrap"><table><thead><tr><th>Paid at</th><th>Officer</th><th>For collections of</th><th class="num">Amount</th><th>Reference</th><th>Recorded by</th></tr></thead>
+    <tbody>{% for d in deps %}<tr><td>{{ d.paid_at|date:"j M H:i" }}</td><td><b>{{ d.officer.get_full_name|default:d.officer.username }}</b><div class="small muted">{{ d.branch.name }}</div></td>
+      <td>{{ d.for_date|date:"D j M" }}</td><td class="num"><b>{{ d.amount|num }}</b></td><td class="small">{{ d.reference }}</td><td class="small muted">{{ d.recorded_by.username }}{% if d.source == 'import' %} · import{% endif %}</td></tr>
+    {% empty %}<tr><td colspan="6" class="empty">No deposits recorded yet.</td></tr>{% endfor %}</tbody></table></div></div>
+  <div>
+    <form method="post" class="card" style="display:grid;gap:12px;margin-bottom:18px">{% csrf_token %}<h2>Record a deposit</h2>
+      <div class="field"><label>Officer</label><select name="officer" class="sel" required><option value="">Choose…</option>{% for o in officers %}<option value="{{ o.pk }}">{{ o.user.get_full_name|default:o.user.username }} ({{ o.staff_code }}) · {{ o.branch.name }}</option>{% endfor %}</select></div>
+      <div class="field"><label>For collections made on</label><input type="date" name="for_date" value="{{ today|date:'Y-m-d' }}" required></div>
+      <div class="field"><label>Amount paid in ({{ cur }})</label><input name="amount" inputmode="decimal" required></div>
+      <div class="field"><label>Paid in at</label><input type="datetime-local" name="paid_at" value="{{ now|date:'Y-m-d\TH:i' }}" required></div>
+      <div class="field"><label>Teller slip / transaction reference</label><input name="reference" required></div>
+      <button class="btn primary">Save deposit</button></form>
+    <form method="post" enctype="multipart/form-data" class="card">{% csrf_token %}<h2 style="margin-bottom:6px">Import from core banking / teller sheet</h2>
+      <p class="small muted" style="margin:0 0 10px">Columns: Officer Code, For Date, Amount, Paid At, Reference. Duplicate references are skipped. <a href="/fo/templates/deposits/">Download template</a></p>
+      <div style="display:flex;gap:10px"><input type="file" name="file" accept=".xlsx" required style="flex:1"><button class="btn">Import</button></div></form>
+  </div>
+</div>
+{% endblock %}

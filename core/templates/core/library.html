@@ -1,0 +1,36 @@
+{% extends "core/base.html" %}
+{% block title %}Exception library{% endblock %}
+{% block content %}
+<div class="top"><div><h1>Exception library</h1><p>Written once, used everywhere: risk review decks, training decks and the risk rating of each exception.</p></div>
+  <div class="actions"><a class="btn primary" href="?new=1#form">＋ Add exception</a><a class="btn" href="/library/export/">⬇ Export to Excel</a></div></div>
+{% if msg %}<div class="alert ok">✅ {{ msg }}</div>{% endif %}{% if err %}<div class="alert err">⚠️ {{ err }}</div>{% endif %}
+<div class="grid g21">
+  <div class="card">
+    <form method="get" class="search" style="margin-bottom:14px"><input type="search" name="q" value="{{ q }}" placeholder="Search exceptions, wordings or training topics…"><button class="btn">Search</button></form>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Exception</th><th>Risk</th><th>Effect if it crystallises</th><th>Preventive action</th><th>Training topic</th><th></th></tr></thead>
+      <tbody>{% for g in guides %}<tr><td><b>{{ g.name }}</b>{% if g.aliases %}<div class="small muted">also: {{ g.aliases|linebreaksbr }}</div>{% endif %}</td>
+        <td><span class="pill {% if g.risk == 'High' %}bad{% elif g.risk == 'Medium' %}warn{% else %}grey{% endif %}">{{ g.risk }}</span></td>
+        <td class="small">{{ g.effect|default:"—" }}</td><td class="small">{{ g.preventive_action|default:"—" }}</td><td class="small">{{ g.training_topic|default:"—" }}</td>
+        <td class="num" style="white-space:nowrap"><a href="?edit={{ g.pk }}#form">Edit</a></td></tr>
+      {% empty %}<tr><td colspan="6" class="empty">Nothing found.</td></tr>{% endfor %}</tbody></table></div>
+  </div>
+  <div>
+    <div class="card" id="form" style="margin-bottom:18px">
+      <h2 style="margin-bottom:12px">{% if edit %}Edit exception{% else %}Add an exception{% endif %}</h2>
+      <form method="post" action="/library/save/" style="display:grid;gap:12px">{% csrf_token %}{% if edit %}<input type="hidden" name="pk" value="{{ edit.pk }}">{% endif %}
+        <div class="field"><label>Exception</label><input name="name" required value="{% if edit %}{{ edit.name }}{% else %}{{ prefill }}{% endif %}"></div>
+        <div class="field"><label>Other wordings (one per line)</label><textarea name="aliases" rows="2" class="ta">{{ edit.aliases }}</textarea></div>
+        <div class="field"><label>Risk</label><select name="risk" class="sel">{% for v, l in risks %}<option value="{{ v }}" {% if edit.risk == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+        <div class="field"><label>Effect if it crystallises</label><textarea name="effect" rows="3" class="ta">{{ edit.effect }}</textarea></div>
+        <div class="field"><label>Preventive action</label><textarea name="action" rows="3" class="ta">{{ edit.preventive_action }}</textarea></div>
+        <div class="field"><label>Training topic</label><input name="topic" value="{{ edit.training_topic }}" placeholder="e.g. KYC & account opening standards"></div>
+        <div class="actions"><button class="btn primary">Save</button>{% if edit %}<a class="btn" href="/library/">Cancel</a>{% endif %}</div>
+      </form>
+      {% if edit %}<form method="post" action="/library/{{ edit.pk }}/delete/" onsubmit="return confirm('Delete this exception from the library?')" style="margin-top:10px">{% csrf_token %}<button class="btn danger">Delete</button></form>{% endif %}
+    </div>
+    <div class="card"><h2 style="margin-bottom:6px">Edit in Excel</h2><p class="small muted" style="margin:0 0 10px">Export, edit or add rows, then import. Matching rows are updated.</p>
+      <form method="post" enctype="multipart/form-data" style="display:flex;gap:10px">{% csrf_token %}<input type="file" name="file" accept=".xlsx" required style="flex:1"><button class="btn">Import</button></form></div>
+  </div>
+</div>
+{% endblock %}

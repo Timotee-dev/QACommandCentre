@@ -1,0 +1,17 @@
+<div class="chips" style="margin-bottom:16px">
+  <a class="chip {% if active == 'overview' %}bad{% endif %}" href="/fo/">Today</a>
+  <a class="chip {% if active == 'exceptions' %}bad{% endif %}" href="/fo/exceptions/">Exceptions</a>
+  <a class="chip {% if active == 'deposits' %}bad{% endif %}" href="/fo/deposits/">Deposits</a>
+  <a class="chip {% if active == 'checks' %}bad{% endif %}" href="/fo/checks/">End-of-day checks</a>
+  <a class="chip {% if active == 'collections' %}bad{% endif %}" href="/fo/collections/">Receipts</a>
+  <a class="chip {% if active == 'loans' %}bad{% endif %}" href="/fo/loans/">Late loans</a>
+  <a class="chip {% if active == 'customers' %}bad{% endif %}" href="/fo/customers/">Customers</a>
+  {% if role != 'teller' %}<a class="chip {% if active == 'officers' %}bad{% endif %}" href="/fo/officers/">Officers</a>
+  <a class="chip {% if active == 'sms' %}bad{% endif %}" href="/fo/sms/">SMS log</a>{% endif %}
+  {% if role == 'admin' or role == 'qa' %}<a class="chip {% if active == 'audit' %}bad{% endif %}" href="/fo/audit/">Audit trail</a>{% endif %}
+  {% if role == 'admin' %}<a class="chip {% if active == 'users' %}bad{% endif %}" href="/fo/admin/users/">Staff & branches</a>{% endif %}
+</div>
+{% if role == 'admin' or role == 'qa' %}<form method="get" class="no-print" style="margin:-6px 0 14px;display:flex;gap:8px;align-items:center">
+  {% for k, v in request.GET.items %}{% if k != 'branch' and k != 'msg' %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endif %}{% endfor %}
+  <span class="small muted"><b>Branch:</b></span><select name="branch" class="sel" onchange="this.form.submit()"><option value="">All branches</option>
+  {% for b in branches %}<option value="{{ b.pk }}" {% if sel_branch == b.pk|stringformat:"s" %}selected{% endif %}>{{ b.name }}</option>{% endfor %}</select></form>{% endif %}

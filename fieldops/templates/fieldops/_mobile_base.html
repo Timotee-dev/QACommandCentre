@@ -1,0 +1,21 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#C0272D"><title>{% block title %}Collections{% endblock %}</title>
+<link rel="stylesheet" href="/static/core/app.css">
+<style>
+body{background:#F5F5F7;font-size:15px}.mtop{background:linear-gradient(120deg,#C0272D,#7A1418);color:#fff;padding:16px 18px 18px;position:sticky;top:0;z-index:5}
+.mtop .row{display:flex;justify-content:space-between;align-items:center}.mtop a{color:#fff;opacity:.9;font-size:13px;white-space:nowrap}
+.mwrap{padding:14px;max-width:560px;margin:0 auto}.mcard{background:#fff;border-radius:16px;padding:16px;box-shadow:var(--shadow);margin-bottom:12px}
+.big-num{font-size:30px;font-weight:700;letter-spacing:-.02em}.mbtn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:16px;border-radius:14px;border:0;font:inherit;font-weight:700;font-size:17px;cursor:pointer}
+.mbtn.primary{background:var(--red);color:#fff}.mbtn.ghost{background:#fff;color:var(--red);border:1px solid var(--line)}
+.mfield{margin-bottom:14px}.mfield label{display:block;font-weight:700;font-size:13px;color:var(--muted);margin-bottom:6px}
+.mfield input,.mfield select,.mfield textarea{width:100%;font:inherit;font-size:17px;padding:13px 14px;border:1px solid #D5D5DB;border-radius:12px;background:#fff}
+.amount input{font-size:26px;font-weight:700}.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}.seg button{padding:13px;border-radius:12px;border:1px solid #D5D5DB;background:#fff;font:inherit;font-weight:700}
+.seg button.on{background:var(--red);border-color:var(--red);color:#fff}.seg button:disabled{opacity:.4}
+.clist{max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:12px;margin-top:6px}.clist div{padding:12px 14px;border-bottom:1px solid var(--line);cursor:pointer}
+.clist div:hover{background:var(--red-soft)}.rc{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}.rc:last-child{border-bottom:0}
+.sync{display:none;background:#FFF4E0;color:#B26A00;padding:10px 14px;border-radius:12px;font-weight:700;margin-bottom:12px}.sync.on{display:block}
+.sms{background:#E9F5EA;border-radius:16px 16px 16px 4px;padding:12px 14px;font-size:14px;line-height:1.45}
+.hide{display:none}
+</style></head><body>
+{% block body %}{% endblock %}
+</body></html>

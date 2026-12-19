@@ -1,0 +1,41 @@
+{% extends "core/base.html" %}
+{% block title %}AI settings{% endblock %}
+{% block content %}
+<div class="top"><div><a class="small" href="/ai/">← AI Analyst</a><h1 style="margin-top:6px">AI settings</h1>
+  <p>The AI analyst uses Anthropic's Claude. It stays switched off until an API key is saved.</p></div></div>
+{% if msg %}<div class="alert ok">✅ {{ msg }}</div>{% endif %}
+{% if err %}<div class="alert err">⚠️ {{ err }}</div>{% endif %}
+<div class="grid g21">
+  <div class="card">
+    <form method="post" style="display:grid;gap:16px">{% csrf_token %}
+      <div class="field"><label>Anthropic API key</label>
+        <input name="api_key" value="{{ masked }}" placeholder="sk-ant-…" autocomplete="off" onfocus="if(this.value.startsWith('•'))this.value=''">
+        <span class="small muted">Create one at console.anthropic.com (API keys). It's stored only on this computer, in the data folder.</span></div>
+      <div class="field"><label>Model</label>
+        <select name="model" style="font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff">
+          {% for v, l in models %}<option value="{{ v }}" {% if st.model == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+      <label style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" name="share_names" {% if st.share_names %}checked{% endif %} style="margin-top:4px;accent-color:var(--red)">
+        <span><b>Send real service centre names</b><br><span class="small muted">Off (recommended): centres are sent as codes like SC-017 and turned back into names only on this computer.</span></span></label>
+      <label style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" name="share_amounts" {% if st.share_amounts %}checked{% endif %} style="margin-top:4px;accent-color:var(--red)">
+        <span><b>Send money totals</b><br><span class="small muted">Only per-currency totals from GL and charges reports, never individual items or accounts.</span></span></label>
+      <div class="actions"><button class="btn primary" name="action" value="save">Save settings</button>
+        <button class="btn" name="action" value="test" data-loading="Testing…">Test connection</button>
+        {% if st.api_key %}<button class="btn danger" name="action" value="remove" onclick="return confirm('Remove the API key and switch the AI off?')">Remove key</button>{% endif %}</div>
+    </form>
+  </div>
+  <div class="card">
+    <h2 style="margin-bottom:10px">What is and isn't sent</h2>
+    <ul style="margin:0;padding-left:18px;line-height:1.7">
+      <li>✅ Weekly call-over totals and each centre's days-missed history</li>
+      <li>✅ Exception type counts and region figures</li>
+      <li>✅ Summary figures from other reports (counts, open/closed, ageing)</li>
+      <li>❌ Account numbers, GL account numbers or any row-level data</li>
+      <li>❌ Customer information of any kind</li>
+      <li>❌ Contacts, emails, ticket owners or staff names</li>
+      <li>{% if st.share_names %}⚠️ Centre names (currently ON){% else %}🔒 Centre names are replaced with codes{% endif %}</li>
+    </ul>
+    <a class="btn" style="margin-top:14px" href="/ai/context/">👁 See exactly what is sent</a>
+    <div class="alert warn" style="margin:14px 0 0">Please confirm this is acceptable under the bank's data policy, and that api.anthropic.com is reachable from the bank network, before switching it on.</div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,14 @@
+{% extends "core/base.html" %}{% load qa %}
+{% block title %}Import results{% endblock %}
+{% block content %}
+<div class="top"><div><h1>Import finished</h1><p>{{ ok }} of {{ results|length }} file{{ results|length|pluralize }} imported.</p></div>
+  <div class="actions"><a class="btn primary" href="/">Go to dashboard →</a><a class="btn" href="/reports/">All reports</a></div></div>
+<div class="card"><table>
+  <thead><tr><th>File</th><th>Recognised as</th><th>Result</th><th></th></tr></thead>
+  <tbody>{% for name, kind, obj, err in results %}
+    <tr><td><b>{{ name }}</b></td>
+      <td>{% if kind == "callover" %}Call-over attestation{% else %}{{ kind|default:"—" }}{% endif %}</td>
+      <td>{% if obj %}<span class="pill good">Saved · {{ obj.label_long }}</span>{% else %}<span class="pill bad">Not imported</span><div class="small muted" style="margin-top:4px">{{ err }}</div>{% endif %}</td>
+      <td class="num">{% if obj %}<a href="{% if kind == 'callover' %}/reports/{% else %}/registers/{% endif %}{{ obj.pk }}/">Open →</a>{% endif %}</td></tr>
+  {% endfor %}</tbody></table></div>
+{% endblock %}

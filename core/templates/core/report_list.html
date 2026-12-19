@@ -1,0 +1,37 @@
+{% extends "core/base.html" %}{% load qa %}
+{% block title %}Reports{% endblock %}
+{% block content %}
+<div class="top"><div><h1>Reports</h1><p>Every report saved so far, newest first.</p></div>
+  <div class="actions"><a class="btn primary" href="/upload/">Upload a report</a></div></div>
+<div class="chips" style="margin-bottom:18px">
+  <a class="chip {% if not t %}bad{% endif %}" href="/reports/">All</a>
+  <a class="chip {% if t == 'callover' %}bad{% endif %}" href="?type=callover">Call-over attestation</a>
+  {% for x in types %}<a class="chip {% if t == x.id %}bad{% endif %}" href="?type={{ x.id }}">{{ x.name }}</a>{% endfor %}
+</div>
+{% if periods %}
+<div class="card" style="margin-bottom:18px"><div class="card-head"><div><h2>Call-over attestation</h2><p>Weekly</p></div></div>
+<div class="table-wrap"><table>
+  <thead><tr><th>Period</th><th>Compliance</th><th class="num">Centres</th><th class="num">Defaulting</th><th class="num">Missed days</th><th class="num">Pending exc.</th><th>Source file</th><th></th></tr></thead>
+  <tbody>{% for p in periods %}
+    <tr><td><a href="/reports/{{ p.pk }}/"><b>{{ p.label_long }}</b></a></td>
+      <td style="min-width:150px"><div style="display:flex;align-items:center;gap:10px"><div class="bar {{ p.rate|rate_class }}" style="flex:1"><span style="width:{{ p.rate }}%"></span></div><b>{{ p.rate|pct }}</b></div></td>
+      <td class="num">{{ p.total|num }}</td><td class="num">{{ p.outstanding|num }}</td><td class="num">{{ p.missed_days|num }}</td>
+      <td class="num">{{ p.exceptions_pending|num }}</td>
+      <td class="small muted">{{ p.source_name|truncatechars:38 }}</td>
+      <td class="num" style="white-space:nowrap"><a class="btn" href="/reports/{{ p.pk }}/download/">⬇ Deck</a></td></tr>
+  {% endfor %}</tbody></table></div></div>
+{% endif %}
+{% if registers %}
+<div class="card"><div class="card-head"><div><h2>Other reports</h2><p>Exceptions, GL, CCTV, BVN equipment, charges reviews</p></div></div>
+<div class="table-wrap"><table>
+  <thead><tr><th>Report</th><th>Period</th><th class="num">Total</th><th>Status</th><th>Source file</th><th></th></tr></thead>
+  <tbody>{% for r in registers %}
+    <tr><td><span class="pill grey">{{ r.type_name }}</span></td><td><a href="/registers/{{ r.pk }}/"><b>{{ r.label_long }}</b></a></td>
+      <td class="num">{{ r.summary.total|num }} {{ r.summary.unit }}s</td>
+      <td>{% if r.summary.status_known %}<b>{{ r.summary.open|num }}</b> {{ r.summary.labels.open|lower }} · {{ r.summary.closure_rate|pct }} {{ r.summary.labels.rate }}{% else %}—{% endif %}</td>
+      <td class="small muted">{{ r.source_name|truncatechars:38 }}</td>
+      <td class="num" style="white-space:nowrap"><a class="btn" href="/registers/{{ r.pk }}/download/">⬇ Deck</a></td></tr>
+  {% endfor %}</tbody></table></div></div>
+{% endif %}
+{% if not periods and not registers %}<div class="card empty">No reports yet. <a href="/upload/">Upload your first file →</a></div>{% endif %}
+{% endblock %}

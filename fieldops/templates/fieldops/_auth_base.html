@@ -1,0 +1,9 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Sign in{% endblock %} · QA Command Centre</title><link rel="stylesheet" href="/static/core/app.css">
+<style>body{display:grid;place-items:center;min-height:100vh;padding:20px}.authbox{width:100%;max-width:420px}
+.authbox .card{padding:28px}.authbox .field{margin-bottom:14px}.authbox input{width:100%}.brandrow{display:flex;gap:12px;align-items:center;margin-bottom:18px}</style>
+</head><body><div class="authbox">
+<div class="brandrow"><div class="brand-mark"><span style="height:10px;left:7px"></span><span style="height:16px;left:15px"></span><span style="height:22px;left:23px"></span></div>
+<div><div class="brand-name">QA Command Centre</div><div class="brand-sub">Quality Assurance & Field Collections</div></div></div>
+<div class="card">{% block content %}{% endblock %}</div>
+<p class="small muted" style="text-align:center;margin-top:14px">🔒 Every sign-in and change is recorded.</p></div></body></html>

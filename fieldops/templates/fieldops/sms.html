@@ -1,0 +1,10 @@
+{% extends "core/base.html" %}
+{% block title %}SMS log{% endblock %}
+{% block content %}
+<div class="top"><div><h1>SMS log</h1><p>Every receipt and reminder sent to customers. Provider: <b>{{ fo.sms_provider|default:"simulated" }}</b>{% if fo.sms_provider == "simulated" or not fo.sms_provider %} (messages are recorded here but not actually sent){% endif %}.</p></div></div>
+{% include "fieldops/_nav.html" with active="sms" %}
+<div class="card"><div class="table-wrap"><table><thead><tr><th>Time</th><th>To</th><th>Type</th><th>Message</th><th>Status</th></tr></thead>
+<tbody>{% for r in rows %}<tr><td class="small" style="white-space:nowrap">{{ r.m.created|date:"j M H:i" }}</td><td class="small">{{ r.to|default:"—" }}</td><td class="small">{{ r.m.kind }}</td>
+  <td class="small">{{ r.m.body }}</td><td><span class="pill {% if r.m.status == 'sent' %}good{% elif r.m.status == 'failed' or r.m.status == 'no_phone' %}bad{% else %}grey{% endif %}">{{ r.m.status }}</span></td></tr>
+{% empty %}<tr><td colspan="5" class="empty">No messages yet.</td></tr>{% endfor %}</tbody></table></div></div>
+{% endblock %}

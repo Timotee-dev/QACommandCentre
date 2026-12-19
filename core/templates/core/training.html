@@ -1,0 +1,21 @@
+{% extends "core/base.html" %}{% load qa %}
+{% block title %}Training needs{% endblock %}
+{% block content %}
+<div class="top"><div><h1>Training needs</h1><p>Which training would prevent the most exceptions, based on your own data{% if res.latest %} for {{ res.latest|date:"F Y" }}{% if res.previous %} vs {{ res.previous|date:"F" }}{% endif %}{% endif %}.</p></div>
+  <a class="btn" href="/library/">Edit topics in the Exception Library</a></div>
+{% if not topics %}<div class="card empty">No exception data yet. Upload call-over files (EXCEPTION sheet) or a QA Exception Report (RQAM).</div>
+{% else %}
+{% with t=topics.0 %}<div class="hero"><div class="eyebrow">Recommended next session</div><h1>{{ t.name }}</h1>
+  <p>{{ t.why|capfirst }}.{% if t.top_types %} Mainly: {% for w, n in t.top_types|slice:":3" %}{{ w }} ({{ n|num }}){% if not forloop.last %}, {% endif %}{% endfor %}.{% endif %}</p>
+  <div class="actions"><a class="btn" href="/training/{{ t.rank }}/deck/">⬇ Training deck for this topic</a></div></div>{% endwith %}
+<div class="card"><div class="card-head"><div><h2>All topics, by priority</h2><p>Priority weighs volume, risk, rising trend and how many centres are affected.</p></div></div>
+  <div class="table-wrap"><table><thead><tr><th class="c">#</th><th>Training topic</th><th class="num">This month</th><th class="num">Trend</th><th class="num">Centres</th><th>Main exceptions</th><th>Who should attend</th><th></th></tr></thead>
+  <tbody>{% for t in topics %}<tr><td class="c"><span class="rank {% if forloop.first %}gold{% endif %}">{{ t.rank }}</span></td><td><b>{{ t.name }}</b></td>
+    <td class="num"><b>{{ t.latest|num }}</b></td>
+    <td class="num">{% if t.trend == None %}<span class="muted">new</span>{% elif t.trend > 0 %}<span class="delta bad">▲ {{ t.trend }}%</span>{% elif t.trend < 0 %}<span class="delta good">▼ {{ t.trend }}%</span>{% else %}–{% endif %}</td>
+    <td class="num">{{ t.n_centres }}</td>
+    <td class="small">{% for w, n in t.top_types|slice:":3" %}{{ w }} ({{ n|num }}){% if not forloop.last %}<br>{% endif %}{% endfor %}</td>
+    <td class="small">{% for c, n in t.top_centres|slice:":3" %}{{ c }}{% if not forloop.last %}, {% endif %}{% endfor %}{% if t.top_regions %}<div class="muted">{% for r, n in t.top_regions|slice:":2" %}{{ r }}{% if not forloop.last %}, {% endif %}{% endfor %}</div>{% endif %}</td>
+    <td class="num">{% if t.name != "Other / not yet in the library" %}<a class="btn" href="/training/{{ t.rank }}/deck/">⬇ Deck</a>{% else %}<a class="btn" href="/library/?new=1#form">Add to library</a>{% endif %}</td></tr>{% endfor %}</tbody></table></div></div>
+{% endif %}
+{% endblock %}

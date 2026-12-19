@@ -1,0 +1,363 @@
+{
+  "_note": "Settings for Call-Over Report Maker. Edit with Notepad. Keep the quotes and commas exactly as they are.",
+  "report_title": "Call-Over Attestation Report",
+  "division": "Quality Assurance | Operations Division",
+  "organisation": "Your Bank Plc",
+  "prepared_by": "Quality Assurance Unit",
+  "font": "Century Gothic",
+  "colors": {
+    "primary": "C0272D",
+    "dark": "7A1418",
+    "ink": "2F2F2F",
+    "muted": "6B6B6B",
+    "card": "F3F3F3",
+    "line": "D9D9D9",
+    "ash": "A6A6A6",
+    "good": "2E7D32"
+  },
+  "template_file": "LAYOUT.pptx",
+  "header_style": "banner",
+  "rows_per_table_slide": 12,
+  "compliance_grid_columns": 4,
+  "compliance_grid_rows": 12,
+  "top_defaulters_count": 15,
+  "severity_tiers": [
+    {
+      "name": "Critical",
+      "min_days": 5
+    },
+    {
+      "name": "High",
+      "min_days": 3
+    },
+    {
+      "name": "Moderate",
+      "min_days": 1
+    }
+  ],
+  "include_exception_slides": true,
+  "show_ticket_owner_names": false,
+  "sheet_keywords": {
+    "outstanding": [
+      "outstanding",
+      "default",
+      "not done",
+      "missed"
+    ],
+    "exception": [
+      "exception"
+    ],
+    "completed": [
+      "completed",
+      "compliant",
+      "compliance",
+      "100"
+    ]
+  },
+  "matrix_missed_values": [
+    "x",
+    "missed",
+    "no",
+    "not done",
+    "outstanding",
+    "pending",
+    "nil",
+    "not submitted",
+    "n",
+    "0",
+    "✗",
+    "×"
+  ],
+  "pending_status_words": [
+    "pending",
+    "open",
+    "outstanding",
+    "unresolved",
+    "not resolved",
+    "in progress",
+    "ongoing",
+    "not closed"
+  ],
+  "column_synonyms": {
+    "centre": [
+      "service centre",
+      "service center",
+      "service centres",
+      "branch name",
+      "branch",
+      "sol name",
+      "centre name",
+      "center name",
+      "centre",
+      "center",
+      "location",
+      "sc name",
+      "service centre name"
+    ],
+    "sol": [
+      "sol id",
+      "sol",
+      "branch code",
+      "sc code",
+      "sol code"
+    ],
+    "region": [
+      "region",
+      "zone",
+      "region name"
+    ],
+    "area": [
+      "area",
+      "area office",
+      "area name"
+    ],
+    "date": [
+      "call-over date",
+      "callover date",
+      "call over date",
+      "missed date",
+      "date missed",
+      "transaction date",
+      "value date",
+      "tran date",
+      "date"
+    ],
+    "days": [
+      "no of days",
+      "no. of days",
+      "number of days",
+      "days missed",
+      "missed days",
+      "days outstanding",
+      "outstanding days",
+      "no of missed days",
+      "days"
+    ],
+    "exc_count": [
+      "no of exceptions",
+      "no. of exceptions",
+      "number of exceptions",
+      "exception count",
+      "count of exceptions",
+      "exceptions",
+      "count",
+      "total",
+      "volume"
+    ],
+    "exc_type": [
+      "exception description",
+      "exception type",
+      "nature of exception",
+      "exception",
+      "description",
+      "theme",
+      "category",
+      "issue",
+      "observation",
+      "finding",
+      "remarks",
+      "remark",
+      "comment"
+    ],
+    "status": [
+      "resolution status",
+      "exception status",
+      "status"
+    ],
+    "owner": [
+      "ticket owner",
+      "name of ticket owner",
+      "responsible officer",
+      "owner",
+      "officer",
+      "staff name"
+    ]
+  },
+  "column_excludes": {
+    "area": [
+      "manager",
+      "owner"
+    ],
+    "centre": [
+      "manager",
+      "code",
+      "sol id"
+    ],
+    "region": [
+      "manager"
+    ],
+    "date": [
+      "update",
+      "closure",
+      "closed",
+      "resolution"
+    ],
+    "exc_type": [
+      "count",
+      "no of",
+      "number"
+    ]
+  },
+  "memo": {
+    "ref_prefix": "OPS-DIV/CALLOVER",
+    "to": "Divisional Head, Operations",
+    "from": "Head, Quality Assurance",
+    "cc": "Regional Managers; Area Managers",
+    "header_color": "1F3864",
+    "signatory_name": "",
+    "signatory_title": "Head, Quality Assurance"
+  },
+  "email_summary": {
+    "to": "",
+    "cc": "",
+    "subject": "Call-Over Attestation Summary – {period}",
+    "intro": "Please find below the call-over attestation summary for {period}. The full report is attached."
+  },
+  "followup": {
+    "always_cc": "",
+    "sign_off": "Kind regards,\nQuality Assurance Unit",
+    "response_working_days": 3,
+    "levels": [
+      {
+        "level": 1,
+        "name": "Reminder",
+        "min_streak": 1,
+        "subject": "Reminder: outstanding call-over returns – {period}",
+        "message": "Our review of call-over attestation for {period} shows outstanding returns for the service centre(s) below. Kindly ensure the call-over is completed and confirm by replying to this email within {days} working days."
+      },
+      {
+        "level": 2,
+        "name": "Second notice",
+        "min_streak": 2,
+        "subject": "Second notice: repeated outstanding call-over returns – {period}",
+        "message": "This is the second consecutive week in which the service centre(s) below have outstanding call-over returns. Please treat this as a priority: complete the outstanding call-over and reply within {days} working days with the reason for the delay and the corrective action taken."
+      },
+      {
+        "level": 3,
+        "name": "Escalation",
+        "min_streak": 3,
+        "subject": "ESCALATION: persistent call-over non-compliance – {period}",
+        "message": "The service centre(s) below have now missed call-over for three or more consecutive weeks. This has been escalated. Please complete all outstanding call-over immediately and provide a written explanation and remediation plan within {days} working days."
+      }
+    ]
+  },
+  "scorecard": {
+    "_note": "Weights decide how much each report counts towards a centre's overall score. Penalty = points lost per open item.",
+    "components": [
+      {
+        "id": "callover",
+        "name": "Call-over compliance",
+        "weight": 40
+      },
+      {
+        "id": "exceptions",
+        "name": "Open exceptions (RQAM)",
+        "weight": 25,
+        "penalty": 10
+      },
+      {
+        "id": "cctv",
+        "name": "CCTV coverage",
+        "weight": 10
+      },
+      {
+        "id": "bvn_equipment",
+        "name": "BVN machines & printers",
+        "weight": 10,
+        "penalty": 50
+      },
+      {
+        "id": "gl_overage",
+        "name": "GL / suspense items",
+        "weight": 10,
+        "penalty": 10
+      },
+      {
+        "id": "charges_review",
+        "name": "Charges & VAT",
+        "weight": 5,
+        "penalty": 5
+      }
+    ],
+    "grades": [
+      [
+        90,
+        "A"
+      ],
+      [
+        75,
+        "B"
+      ],
+      [
+        60,
+        "C"
+      ],
+      [
+        0,
+        "D"
+      ]
+    ]
+  },
+  "watch_folder": "",
+  "missed_callover_reasons": [
+    {
+      "name": "System / core banking downtime",
+      "kind": "system"
+    },
+    {
+      "name": "Network / connectivity",
+      "kind": "system"
+    },
+    {
+      "name": "Late postings from another unit",
+      "kind": "process"
+    },
+    {
+      "name": "Staff shortage or leave",
+      "kind": "people"
+    },
+    {
+      "name": "Staff oversight / negligence",
+      "kind": "people"
+    },
+    {
+      "name": "Branch closed / remodelling",
+      "kind": "other"
+    },
+    {
+      "name": "Other",
+      "kind": "other"
+    }
+  ],
+  "server": {
+    "_note": "Leave enabled=false to run on this computer only. Set true to let officers' phones on the bank network reach the app (every page then needs a login). Put HTTPS in front (e.g. IIS or Caddy) and set https=true before real use.",
+    "enabled": false,
+    "port": 8765,
+    "allowed_hosts": [
+      "*"
+    ],
+    "https": false,
+    "public_urls": [],
+    "session_minutes": 60
+  },
+  "fieldops": {
+    "institution_name": "Your Microfinance Bank",
+    "hotline": "0700-000-0000",
+    "currency": "₦",
+    "deposit_deadline": {
+      "same_day_by": "17:00",
+      "grace_minutes": 0
+    },
+    "end_of_day_check_time": "18:00",
+    "shortage_tolerance": 0,
+    "max_single_collection": 2000000,
+    "duplicate_window_minutes": 10,
+    "exception_deadline_hours": 48,
+    "loan_grace_days": 0,
+    "sms_provider": "simulated",
+    "termii_api_key": "",
+    "termii_sender_id": "",
+    "receipt_sms": "{institution}: We received {currency}{amount} from {customer} (Acct {account}) as {kind} on {date} at {time}. Receipt {receipt}. Officer: {officer}. Not correct? Call {hotline}.",
+    "loan_reminder_sms": "{institution}: Dear {customer}, your loan repayment of {currency}{amount} was due on {due}. Please pay through your officer {officer} or at the branch. Enquiries: {hotline}."
+  }
+}

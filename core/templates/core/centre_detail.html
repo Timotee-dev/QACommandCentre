@@ -1,0 +1,65 @@
+{% extends "core/base.html" %}{% load qa %}
+{% block title %}{{ c.name }}{% endblock %}
+{% block content %}
+<div class="top"><div><a class="small" href="/centres/">← All centres</a><h1 style="margin-top:6px">{{ c.name }}</h1>
+  <p>{% if c.region %}{{ c.region|title }} region{% endif %}{% if c.area %} · {{ c.area }}{% endif %}{% if c.sol %} · SOL {{ c.sol }}{% endif %}</p></div>
+  <div>{% if prof.latest %}{% if prof.latest.result.compliant %}<span class="pill good" style="font-size:14px;padding:6px 14px">✓ Compliant in {{ prof.latest.period.label }}</span>
+    {% else %}<span class="pill bad" style="font-size:14px;padding:6px 14px">Missed {{ prof.latest.result.days_missed|num }} day{{ prof.latest.result.days_missed|pluralize }} in {{ prof.latest.period.label }}</span>{% endif %}{% endif %}</div></div>
+
+{% if score %}<div class="card" style="margin-bottom:18px;display:flex;gap:24px;align-items:center;flex-wrap:wrap">
+  <div><div class="small muted"><b>QA SCORE · {{ score.month|upper }}</b></div><div style="font-size:40px;font-weight:700">{{ score.row.score }}<span class="muted" style="font-size:18px"> /100</span></div>
+    <span class="pill {% if score.row.grade == 'A' %}good{% elif score.row.grade == 'B' %}warn{% else %}bad{% endif %}">Grade {{ score.row.grade }}</span> <span class="small muted">rank {{ score.row.rank }} of {{ score.of }}</span></div>
+  <div style="flex:1;display:flex;gap:10px;flex-wrap:wrap">{% for c in score.components %}{% with v=score.row.parts|get_item:c.id %}{% if v != None %}
+    <div style="background:var(--bg);border-radius:10px;padding:10px 14px;min-width:140px"><div class="small muted">{{ c.name }}</div><b style="font-size:18px;color:{% if v >= 90 %}var(--good){% elif v >= 60 %}#B26A00{% else %}var(--red){% endif %}">{{ v|floatformat:"0" }}</b>
+      <div class="small muted">{{ score.row.notes|get_item:c.id }}</div></div>{% endif %}{% endwith %}{% endfor %}</div>
+  <a class="btn" href="/scorecard/">Scorecard →</a></div>{% endif %}
+
+<div class="grid g4">
+  <div class="card kpi" style="--accent: var(--good)"><div class="label">Compliance record</div><div class="value">{{ prof.rate|pct }}</div><div class="sub">of {{ prof.weeks_seen }} week{{ prof.weeks_seen|pluralize }} on record</div></div>
+  <div class="card kpi"><div class="label">Weeks missed</div><div class="value">{{ prof.weeks_missed }}</div><div class="sub">weeks with outstanding returns</div></div>
+  <div class="card kpi" style="--accent: var(--maroon)"><div class="label">Total days missed</div><div class="value">{{ prof.days_missed|num }}</div><div class="sub">across all weeks</div></div>
+  <div class="card kpi" style="--accent: #E0A030"><div class="label">Current streak</div><div class="value">{% if prof.streak %}🔥 {{ prof.streak }}{% else %}0{% endif %}</div><div class="sub">{% if prof.streak %}week{{ prof.streak|pluralize }} in a row missed{% else %}compliant in the latest week{% endif %}</div></div>
+</div>
+
+<div class="grid g21">
+  <div class="card"><div class="card-head"><div><h2>Missed call-over days, week by week</h2><p>Zero means the centre was fully compliant that week</p></div></div>
+    <div class="chart-box"><canvas id="hist"></canvas></div></div>
+  <div class="card"><div class="card-head"><div><h2>Exception history</h2><p>All weeks{% if prof.pending_now %} · {{ prof.pending_now|num }} pending in the latest week{% endif %}</p></div></div>
+    {% if prof.exception_types %}<ul class="list">{% for t, n in prof.exception_types %}<li><span>{{ t }}</span><b>{{ n|num }}</b></li>{% endfor %}</ul>
+    {% else %}<div class="empty">No exceptions recorded for this centre.</div>{% endif %}</div>
+</div>
+
+{% if flags %}<div class="card" style="margin-bottom:18px"><div class="card-head"><div><h2>Flags from other reports</h2><p>Latest report of each type</p></div></div>
+  <div class="grid g2" style="margin:0">{% for f in flags %}
+    <div style="border:1px solid var(--line);border-radius:12px;padding:14px">
+      <div style="display:flex;justify-content:space-between;gap:8px;margin-bottom:8px"><a href="/registers/{{ f.rr.pk }}/"><b>{{ f.rr.display_name }}</b></a>
+        {% if f.status_known %}<span class="pill {% if f.open %}bad{% else %}good{% endif %}">{% if f.open %}{{ f.open|floatformat:"0" }} {{ f.lb.open|lower }}{% else %}{{ f.lb.closed }}{% endif %}</span>{% endif %}</div>
+      <div class="small muted" style="margin-bottom:6px">{{ f.rr.label_long }} · {{ f.n }} row{{ f.n|pluralize }}</div>
+      <ul class="list">{% for i in f.items %}<li class="small"><span>{{ i.category|default:i.ref|default:"—"|truncatechars:60 }}</span><span class="pill {% if i.is_open %}bad{% elif i.is_open == False %}good{% else %}grey{% endif %}">{{ i.status|default:"—"|truncatechars:18 }}</span></li>{% endfor %}</ul>
+    </div>{% endfor %}</div></div>{% endif %}
+
+<div class="card"><div class="card-head"><div><h2>Week-by-week record</h2></div></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Week</th><th>Status</th><th class="num">Days missed</th><th>Missed dates</th><th>Tier</th><th>Reason given</th><th></th></tr></thead>
+    <tbody>{% for t in prof.timeline reversed %}
+      <tr><td><b>{{ t.period.label_long }}</b></td>
+        <td>{% if t.result.compliant %}<span class="pill good">{% if t.result.late %}Compliant (late){% else %}Compliant{% endif %}</span>{% else %}<span class="pill bad">Outstanding</span>{% endif %}</td>
+        <td class="num">{{ t.result.days_missed|num }}</td>
+        <td class="small">{{ t.dates|default:"—" }}</td>
+        <td>{% if t.result.tier %}<span class="pill {{ t.result.tier|tier_class }}">{{ t.result.tier }}</span>{% endif %}</td>
+        <td class="small">{{ t.result.reason|default:"" }}</td>
+        <td class="num"><a href="/reports/{{ t.period.pk }}/">Report →</a></td></tr>
+    {% endfor %}</tbody></table></div></div>
+{% endblock %}
+{% block scripts %}
+<script>
+const H = {{ chart_json|safe }};
+new Chart(document.getElementById('hist'), { type: 'bar',
+  data: { labels: H.labels, datasets: [{ label: 'Days missed', data: H.days, borderRadius: 6,
+    backgroundColor: H.days.map(v => v >= 5 ? '#7A1418' : v >= 3 ? '#C0272D' : v > 0 ? '#E58A8E' : '#9CCB9F'),
+    minBarLength: 4 }] },
+  options: { maintainAspectRatio: false, plugins: { legend: { display: false } },
+    scales: { y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#EFEFF2' } }, x: { grid: { display: false } } } }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,35 @@
+{% extends "core/base.html" %}
+{% block title %}Automation{% endblock %}
+{% block content %}
+<div class="top"><div><h1>Automation & reminders</h1><p>Drop files into the inbox folder and they're imported by themselves. Reminders show what's due.</p></div></div>
+{% if msg %}<div class="alert ok">✅ {{ msg }}</div>{% endif %}
+<div class="grid g2">
+  <div class="card"><div class="card-head"><div><h2>📥 Inbox folder</h2><p>Checked every 30 seconds while the app is open. Files go to <b>Processed</b> or <b>Problems</b> (with a note saying why).</p></div></div>
+    <div style="display:flex;gap:10px;align-items:center;background:var(--bg);padding:10px 14px;border-radius:10px;margin-bottom:12px">
+      <code style="flex:1;font-size:13px;word-break:break-all" id="path">{{ inbox }}</code>
+      <button class="btn" onclick="navigator.clipboard.writeText(document.getElementById('path').innerText);this.textContent='✓ Copied'">⧉ Copy path</button></div>
+    <p class="small muted" style="margin:0 0 12px">Tip: paste the path into File Explorer's address bar and pin the folder to Quick access. To use a OneDrive or shared folder instead, set <code>watch_folder</code> in config.json.</p>
+    <form method="post" data-loading="Checking the inbox…">{% csrf_token %}<input type="hidden" name="action" value="check">
+      <button class="btn primary">Check inbox now</button> <span class="small muted">{{ pending|length }} file{{ pending|length|pluralize }} waiting</span></form>
+    <p class="small muted" style="margin:12px 0 0">After a call-over file is imported, follow-up emails are drafted automatically (if contacts exist). They are never sent automatically.</p></div>
+  <div class="card"><div class="card-head"><div><h2>⏰ Reminders</h2><p>Status is worked out from which reports are already saved.</p></div></div>
+    <table><tbody>{% for x in reminders %}<tr><td><b>{{ x.r.name }}</b><div class="small muted">{{ x.r.get_cadence_display }} · covers {{ x.covers }}</div></td>
+      <td>{% if x.link %}<a href="{{ x.link }}"><span class="pill {{ x.css }}">✓ {{ x.state }}</span></a>{% else %}<span class="pill {{ x.css }}">{{ x.state }}</span>{% endif %}</td>
+      <td class="num" style="white-space:nowrap"><a href="?edit={{ x.r.pk }}#rem">Edit</a>
+        <form method="post" style="display:inline" onsubmit="return confirm('Delete this reminder?')">{% csrf_token %}<input type="hidden" name="action" value="delete_reminder"><input type="hidden" name="pk" value="{{ x.r.pk }}"><button class="linkbtn">Delete</button></form></td></tr>
+    {% empty %}<tr><td class="empty">No reminders.</td></tr>{% endfor %}</tbody></table>
+    <form method="post" id="rem" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px;border-top:1px solid var(--line);padding-top:14px">{% csrf_token %}
+      <input type="hidden" name="action" value="save_reminder">{% if edit %}<input type="hidden" name="pk" value="{{ edit.pk }}">{% endif %}
+      <div class="field" style="grid-column:span 2"><label>{% if edit %}Edit reminder{% else %}New reminder{% endif %}</label><input name="name" value="{{ edit.name }}" placeholder="e.g. Monthly CCTV audit" required></div>
+      <div class="field"><label>Report</label><select name="report_type" class="sel">{% for t in types %}<option value="{{ t.id }}" {% if edit.report_type == t.id %}selected{% endif %}>{{ t.name }}</option>{% endfor %}</select></div>
+      <div class="field"><label>How often</label><select name="cadence" class="sel"><option value="weekly" {% if edit.cadence == 'weekly' %}selected{% endif %}>Weekly</option><option value="monthly" {% if edit.cadence == 'monthly' %}selected{% endif %}>Monthly</option></select></div>
+      <div class="field"><label>Weekly: due on</label><select name="weekday" class="sel">{% for v, l in weekdays %}<option value="{{ v }}" {% if edit.weekday == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+      <div class="field"><label>Monthly: due on day</label><input name="day_of_month" type="number" min="1" max="28" value="{{ edit.day_of_month|default:5 }}"></div>
+      <div class="actions" style="grid-column:span 2"><button class="btn primary">Save reminder</button>{% if edit %}<a class="btn" href="/automation/">Cancel</a>{% endif %}</div></form></div>
+</div>
+<div class="card"><div class="card-head"><div><h2>Activity log</h2><p>What the app did by itself</p></div>
+  {% if activity %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="clear_log"><button class="btn">Clear log</button></form>{% endif %}</div>
+  {% if activity %}<ul class="list">{% for a in activity %}<li><span><span class="pill {% if a.kind == 'ok' %}good{% elif a.kind == 'problem' %}bad{% else %}grey{% endif %}">{% if a.kind == 'ok' %}✓{% elif a.kind == 'problem' %}!{% else %}i{% endif %}</span> {{ a.message }}</span>
+    <span style="white-space:nowrap" class="small muted">{{ a.created|date:"j M, H:i" }}{% if a.link %} · <a href="{{ a.link }}">Open →</a>{% endif %}</span></li>{% endfor %}</ul>
+  {% else %}<div class="empty">Nothing yet. Drop a file into the inbox folder to try it.</div>{% endif %}</div>
+{% endblock %}

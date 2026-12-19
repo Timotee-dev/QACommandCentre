@@ -1,0 +1,38 @@
+{% extends "core/base.html" %}
+{% block title %}Root causes{% endblock %}
+{% block content %}
+<div class="top"><div><h1>Root causes of missed call-over</h1><p>From the reasons Area Managers give in their replies. Record them on the Follow-ups page. The reason list is in config.json.</p></div></div>
+{% if not res.total_misses %}<div class="card empty">No missed call-overs recorded yet.</div>
+{% else %}
+<div class="grid g4">
+  <div class="card kpi" style="--accent:var(--maroon)"><div class="label">Misses explained</div><div class="value">{{ res.explained }}<span class="muted" style="font-size:18px"> / {{ res.total_misses }}</span></div><div class="sub">{{ res.unexplained }} still without a reason</div></div>
+  {% for k, label in res.kinds.items %}{% if forloop.counter <= 3 %}<div class="card kpi" style="--accent:{% if k == 'system' %}#7A1418{% elif k == 'process' %}#E0A030{% else %}#C0272D{% endif %}"><div class="label">{{ label }}</div><div class="value">{% for kk, v in res.share.items %}{% if kk == k %}{{ v }}%{% endif %}{% endfor %}</div><div class="sub">of explained misses</div></div>{% endif %}{% endfor %}
+</div>
+{% if res.insight %}<div class="card" style="margin-bottom:18px;border-left:5px solid var(--red)"><h2 style="margin-bottom:8px">What this tells you</h2><ul style="margin:0;padding-left:18px;line-height:1.7">{% for t in res.insight %}<li>{{ t }}</li>{% endfor %}</ul></div>{% endif %}
+{% if res.explained %}
+<div class="grid g2">
+  <div class="card"><div class="card-head"><div><h2>Reasons given</h2><p>Number of centre-weeks</p></div></div><div class="chart-box"><canvas id="why"></canvas></div></div>
+  <div class="card"><div class="card-head"><div><h2>By month</h2><p>Is it getting better or worse?</p></div></div><div class="chart-box"><canvas id="trend"></canvas></div></div>
+</div>
+<div class="grid g2">
+  <div class="card"><div class="card-head"><div><h2>By region</h2></div></div>
+    <div class="table-wrap"><table><thead><tr><th>Region</th><th class="num">System</th><th class="num">Process</th><th class="num">People</th><th class="num">Other</th><th class="num">Total</th></tr></thead>
+    <tbody>{% for r in res.regions %}<tr><td style="white-space:nowrap"><b>{{ r.region }}</b></td><td class="num">{{ r.system }}</td><td class="num">{{ r.process }}</td><td class="num">{{ r.people }}</td><td class="num">{{ r.other }}</td><td class="num"><b>{{ r.total }}</b></td></tr>{% endfor %}</tbody></table></div></div>
+  <div class="card"><div class="card-head"><div><h2>Same reason again and again</h2><p>A recurring problem needs a fix, not another reminder</p></div></div>
+    {% if res.repeated %}<ul class="list">{% for r in res.repeated %}<li><span><a href="/centres/{{ r.centre.pk }}/"><b>{{ r.centre.name }}</b></a> <span class="muted small">· {{ r.reason }}</span></span><span class="pill {% if r.kind == 'system' %}t-critical{% elif r.kind == 'people' %}bad{% else %}warn{% endif %}">{{ r.times }} times</span></li>{% endfor %}</ul>
+    {% else %}<div class="empty">No centre has given the same reason twice yet.</div>{% endif %}</div>
+</div>
+{% else %}<div class="card empty">No reasons recorded yet. On the Follow-ups page, open "Reasons given in the reply" on each email and pick the reason the Area Manager gave.</div>{% endif %}
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script>
+const D = {{ chart_json|safe }};
+const w = document.getElementById('why');
+if (w) new Chart(w, { type: 'bar', data: { labels: D.reasons.map(r => r[0]), datasets: [{ data: D.reasons.map(r => r[1]), backgroundColor: D.reasons.map(r => r[2]), borderRadius: 6 }] },
+  options: { indexAxis: 'y', maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, ticks: { precision: 0 } }, y: { grid: { display: false } } } } });
+const t = document.getElementById('trend');
+if (t) new Chart(t, { type: 'bar', data: { labels: D.months, datasets: D.series.map(s => ({ label: s.name, data: s.data, backgroundColor: s.color, borderRadius: 4 })) },
+  options: { maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } }, scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } } } } });
+</script>
+{% endblock %}

@@ -1,0 +1,35 @@
+{% extends "core/base.html" %}{% load qa %}
+{% block title %}Field collections{% endblock %}
+{% block content %}
+<div class="top"><div><h1>Field collections</h1><p>Know the same day when collected money doesn't reach the bank. {{ day|date:"l j F Y" }}</p></div>
+  <div class="actions">{% if role != 'teller' %}<form method="post" action="/fo/checks/run/" data-loading="Running the end-of-day check…">{% csrf_token %}<input type="hidden" name="date" value="{{ day|date:'Y-m-d' }}"><button class="btn primary">Run end-of-day check</button></form>{% endif %}
+    <a class="btn" href="/fo/deposits/">＋ Record a deposit</a></div></div>
+{% include "fieldops/_nav.html" with active="overview" %}
+{% if msg %}<div class="alert ok">✅ {{ msg }}</div>{% endif %}
+<div class="grid g4">
+  <div class="card kpi" style="--accent:var(--maroon)"><div class="label">Collected today</div><div class="value">{{ cur }}{{ ov.collected|num }}</div><div class="sub">{{ ov.receipts }} receipts · {{ ov.officers_active }} officers</div></div>
+  <div class="card kpi" style="--accent:var(--good)"><div class="label">Paid into the bank</div><div class="value">{{ cur }}{{ ov.deposited|num }}</div><div class="sub">deadline {{ ov.deadline|time:"H:i" }}</div></div>
+  <div class="card kpi"><div class="label">Not yet paid in</div><div class="value" style="color:{% if ov.not_yet %}var(--red){% else %}inherit{% endif %}">{{ cur }}{{ ov.not_yet|num }}</div><div class="sub">collected but not deposited</div></div>
+  <div class="card kpi" style="--accent:#E0A030"><div class="label">Open exceptions</div><div class="value">{{ ov.open_exceptions }}</div><div class="sub">{{ cur }}{{ ov.open_amount|num }} · {{ ov.overdue_exceptions }} past deadline</div></div>
+</div>
+<div class="grid g21">
+  <div class="card"><div class="card-head"><div><h2>Officers today</h2><p>Collected vs paid in, worst first</p></div></div>
+    <div class="table-wrap"><table><thead><tr><th>Officer</th><th>Branch</th><th class="num">Receipts</th><th class="num">Collected</th><th class="num">Paid in</th><th class="num">Gap</th><th>Status</th><th>Last receipt</th></tr></thead>
+    <tbody>{% for r in rows %}<tr><td><b>{{ r.p.user.get_full_name|default:r.p.user.username }}</b><div class="small muted">{{ r.p.staff_code }}</div></td><td class="muted">{{ r.p.branch.name }}</td>
+      <td class="num">{{ r.receipts }}</td><td class="num">{{ r.collected|num }}</td><td class="num">{{ r.deposited|num }}</td>
+      <td class="num">{% if r.gap > 0 %}<b style="color:var(--red)">{{ r.gap|num }}</b>{% else %}–{% endif %}</td><td><span class="pill {{ r.css }}">{{ r.state }}</span></td>
+      <td class="small muted">{{ r.last|time:"H:i"|default:"—" }}</td></tr>{% empty %}<tr><td colspan="8" class="empty">No field officers set up yet. An administrator adds them under Staff & branches.</td></tr>{% endfor %}</tbody></table></div></div>
+  <div class="card"><div class="card-head"><div><h2>Latest open exceptions</h2></div><a class="small" href="/fo/exceptions/">All →</a></div>
+    {% if recent_ex %}<ul class="list">{% for e in recent_ex %}<li><span><span class="pill {% if e.severity == 'High' %}bad{% elif e.severity == 'Medium' %}warn{% else %}grey{% endif %}">{{ e.get_kind_display }}</span>
+      <div class="small" style="margin-top:3px"><b>{{ e.officer.get_full_name|default:e.officer.username }}</b> · {{ e.date|date:"j M" }}</div></span><b>{{ cur }}{{ e.amount|num }}</b></li>{% endfor %}</ul>
+    {% else %}<div class="empty">No open exceptions. 👏</div>{% endif %}</div>
+</div>
+<div class="card"><div class="card-head"><div><h2>Last 14 days</h2><p>Collected (red) vs paid in for that day (grey). A gap that stays open is money that didn't reach the bank.</p></div></div>
+  <div class="chart-box"><canvas id="daily"></canvas></div></div>
+{% endblock %}
+{% block scripts %}<script>
+const D = {{ series_json|safe }};
+new Chart(document.getElementById('daily'), { type: 'bar', data: { labels: D.labels, datasets: [
+  { label: 'Collected', data: D.collected, backgroundColor: '#C0272D', borderRadius: 5 }, { label: 'Paid in', data: D.deposited, backgroundColor: '#C9C9CF', borderRadius: 5 }] },
+  options: { maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } }, scales: { x: { grid: { display: false } }, y: { beginAtZero: true } } } });
+</script>{% endblock %}

@@ -1,0 +1,16 @@
+<div class="card" id="ai" style="margin-bottom:18px">
+  <div class="card-head"><div><h2>✨ AI commentary</h2><p>Executive commentary drafted by the AI. Once saved, it replaces the standard summary in the memo and email.</p></div>
+    {% if ai_on %}<form method="post" action="/{{ kind }}/{{ obj.pk }}/ai/" data-loading="Writing commentary…">{% csrf_token %}
+      <input type="hidden" name="action" value="generate"><button class="btn">{% if obj.ai_summary %}↻ Rewrite{% else %}✨ Write commentary{% endif %}</button></form>
+    {% else %}<a class="btn" href="/ai/settings/">Turn on AI →</a>{% endif %}</div>
+  {% if ai_msg %}<div class="alert ok">{{ ai_msg }}</div>{% endif %}
+  {% if ai_err %}<div class="alert err">⚠️ {{ ai_err }}</div>{% endif %}
+  {% if obj.ai_summary %}
+  <form method="post" action="/{{ kind }}/{{ obj.pk }}/ai/">{% csrf_token %}
+    <textarea name="text" rows="7" style="width:100%;font:inherit;font-size:14.5px;padding:14px;border:1px solid var(--line);border-radius:10px;line-height:1.6">{{ obj.ai_summary }}</textarea>
+    <div class="actions" style="margin-top:10px"><button class="btn primary" name="action" value="save">Save</button>
+      <button class="btn" name="action" value="clear" onclick="return confirm('Remove the AI commentary and go back to the standard summary?')">Remove</button>
+      <span class="small muted" style="align-self:center">Read and correct it before using. The AI can make mistakes.</span></div>
+  </form>
+  {% else %}<div class="empty">No AI commentary yet. The standard summary is used.</div>{% endif %}
+</div>

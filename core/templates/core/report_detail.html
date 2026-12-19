@@ -1,0 +1,68 @@
+{% extends "core/base.html" %}{% load qa %}
+{% block title %}{{ p.label }}{% endblock %}
+{% block content %}
+{% if new %}<div class="alert ok">✅ Report saved and the deck is ready. Download it below.</div>{% endif %}
+{% if rebuilt %}<div class="alert ok">✅ Deck rebuilt with the current template and settings.</div>{% endif %}
+{% if error %}<div class="alert err">⚠️ {{ error }}</div>{% endif %}
+<div class="top">
+  <div><h1>{{ p.label_long }}</h1><p>Call-over attestation · from {{ p.source_name }}{% if p.late_centres %} · {{ p.late_centres|length }} late submission{{ p.late_centres|length|pluralize }} moved{% endif %}</p></div>
+  <div class="actions">
+    <a class="btn primary big" href="/reports/{{ p.pk }}/download/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4v12M6 10l6 6 6-6M4 20h16"/></svg>Download deck</a>
+    <a class="btn" href="/reports/{{ p.pk }}/memo/">📄 Memo (Word)</a>
+    <a class="btn" href="/reports/{{ p.pk }}/email/">✉️ Email summary</a>
+    <a class="btn" href="/followups/?period={{ p.pk }}">📨 Follow-ups</a>
+    <form method="post" action="/reports/{{ p.pk }}/rebuild/" data-loading="Rebuilding deck…">{% csrf_token %}<button class="btn" title="Use after changing LAYOUT.pptx or config.json">↻ Rebuild deck</button></form>
+    <form method="post" action="/reports/{{ p.pk }}/delete/" onsubmit="return confirm('Delete the report for {{ p.label_long }}? This cannot be undone.')">{% csrf_token %}<button class="btn danger">Delete</button></form>
+  </div>
+</div>
+{% for w in p.warnings %}<div class="alert warn">ℹ️ {{ w }}</div>{% endfor %}
+
+<div class="grid g4">
+  <div class="card kpi" style="--accent: var(--good)"><div class="label">Compliance rate</div><div class="value">{{ p.rate|pct }}</div>
+    <div class="sub">{{ p.compliant|num }} of {{ p.total|num }} centres {% if d_rate %}<span class="delta {% if d_rate.good %}good{% elif d_rate.good == False %}bad{% endif %}">{{ d_rate.text }}</span>{% endif %}</div></div>
+  <div class="card kpi"><div class="label">Defaulting centres</div><div class="value">{{ p.outstanding|num }}</div>
+    <div class="sub">outstanding returns {% if d_out %}<span class="delta {% if d_out.good %}good{% elif d_out.good == False %}bad{% endif %}">{{ d_out.text }}</span>{% endif %}</div></div>
+  <div class="card kpi" style="--accent: var(--maroon)"><div class="label">Missed days</div><div class="value">{{ p.missed_days|num }}</div>
+    <div class="sub">working days not called over {% if d_days %}<span class="delta {% if d_days.good %}good{% elif d_days.good == False %}bad{% endif %}">{{ d_days.text }}</span>{% endif %}</div></div>
+  <div class="card kpi" style="--accent: #E0A030"><div class="label">Exceptions</div><div class="value">{{ p.exceptions_total|num }}</div>
+    <div class="sub">{% if p.exceptions_pending != None %}{{ p.exceptions_pending|num }} pending{% else %}—{% endif %}</div></div>
+</div>
+
+<div class="card" style="margin-bottom:18px"><h2 style="margin-bottom:8px">Summary</h2><p style="margin:0;font-size:15px">{{ p.narrative }}</p></div>
+{% include "core/_ai_commentary.html" %}
+
+<div class="grid g21">
+  <div class="card">
+    <div class="card-head"><div><h2>Outstanding call-over returns</h2><p>{{ out_rows|length }} centre{{ out_rows|length|pluralize }}, highest first</p></div></div>
+    {% if out_rows %}<div class="table-wrap"><table>
+      <thead><tr><th>#</th><th>Service centre</th><th>Region</th><th class="num">Days</th><th>Missed dates</th><th>Tier</th><th>Streak</th><th>Reason given</th></tr></thead>
+      <tbody>{% for x in out_rows %}
+        <tr><td class="muted">{{ forloop.counter }}</td><td><a href="/centres/{{ x.r.centre.pk }}/"><b>{{ x.r.centre.name }}</b></a></td>
+          <td class="muted" style="white-space:nowrap">{{ x.r.region|title|default:"—" }}</td><td class="num"><b>{{ x.r.days_missed|num }}</b></td>
+          <td class="small">{{ x.dates|default:"—" }}</td><td><span class="pill {{ x.r.tier|tier_class }}">{{ x.r.tier }}</span></td>
+          <td>{% if x.streak >= 2 %}<span class="streak">🔥 {{ x.streak }} wks</span>{% else %}<span class="muted small" style="white-space:nowrap">first miss</span>{% endif %}</td>
+          <td class="small">{% if x.r.reason %}{{ x.r.reason }}{% if x.r.reason_note %}<div class="muted">{{ x.r.reason_note }}</div>{% endif %}{% else %}<span class="muted">—</span>{% endif %}</td></tr>
+      {% endfor %}</tbody></table></div>
+    {% else %}<div class="empty">No outstanding returns. Every centre was compliant. 🎉</div>{% endif %}
+  </div>
+  <div>
+    <div class="card" style="margin-bottom:18px">
+      <div class="card-head"><div><h2>Regions</h2><p>{% if prev %}change vs {{ prev.label }}{% endif %}</p></div></div>
+      {% if regions %}<table><tbody>{% for r in regions %}
+        <tr><td><span class="rank {% if forloop.first %}gold{% endif %}">{{ r.rank }}</span></td><td><b>{{ r.region|title }}</b><div class="small muted">{{ r.outstanding }} of {{ r.total }} defaulting</div></td>
+          <td class="num"><b>{{ r.rate|pct }}</b></td></tr>{% endfor %}</tbody></table>
+      {% else %}<div class="empty">No region column in this file.</div>{% endif %}
+    </div>
+    <div class="card">
+      <div class="card-head"><div><h2>Top exception types</h2></div></div>
+      {% if exc_types %}<ul class="list">{% for t, n in exc_types %}<li><span>{{ t }}</span><b>{{ n|num }}</b></li>{% endfor %}</ul>
+      {% else %}<div class="empty">No exception sheet in this file.</div>{% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-head"><div><h2>Centres with 100% compliance</h2><p>{{ compliant|length }} centre{{ compliant|length|pluralize }} · ★ = submitted late, moved from Outstanding</p></div></div>
+  <div class="chips">{% for r in compliant %}<a class="chip good" href="/centres/{{ r.centre.pk }}/">{% if r.late %}★ {% endif %}{{ r.centre.name }}</a>{% empty %}<span class="empty">None this week.</span>{% endfor %}</div>
+</div>
+{% endblock %}

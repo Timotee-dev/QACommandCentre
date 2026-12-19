@@ -1,0 +1,34 @@
+{% extends "core/base.html" %}{% load qa %}
+{% block title %}Receipt {{ col.receipt_no }}{% endblock %}
+{% block content %}
+<div class="top"><div><a class="small" href="/fo/collections/">← Receipts</a><h1 style="margin-top:6px">Receipt {{ col.receipt_no }} {% if col.voided %}<span class="pill bad">VOIDED</span>{% endif %}</h1>
+  <p>{{ col.get_kind_display }} · {{ cur }}{{ col.amount|num }} · {{ col.collected_at|date:"l j F Y, H:i" }}</p></div></div>
+{% if msg %}<div class="alert ok">✅ {{ msg }}</div>{% endif %}{% if err %}<div class="alert err">⚠️ {{ err }}</div>{% endif %}
+<div class="grid g2">
+  <div class="card"><h2 style="margin-bottom:10px">Details</h2><dl class="kv">
+    <dt>Customer</dt><dd><b>{{ col.customer.name }}</b> · {{ col.customer.account_no }}</dd>
+    <dt>Officer</dt><dd>{{ col.officer.get_full_name|default:col.officer.username }} ({{ col.officer.profile.staff_code }})</dd>
+    <dt>Branch</dt><dd>{{ col.branch.name }}</dd>
+    <dt>Collected at</dt><dd>{{ col.collected_at|date:"j M Y H:i" }}</dd>
+    <dt>Reached the system</dt><dd>{{ col.received_at|date:"j M Y H:i" }}{% if col.synced_offline %} <span class="pill grey">sent later (no network)</span>{% endif %}</dd>
+    <dt>Location</dt><dd>{% if col.latitude %}{{ col.latitude }}, {{ col.longitude }}{% else %}<span class="muted">not captured</span>{% endif %}</dd>
+    <dt>Note</dt><dd>{{ col.note|default:"—" }}</dd>
+    {% if col.voided %}<dt>Voided</dt><dd>{{ col.voided_at|date:"j M H:i" }} by {{ col.voided_by.username }}: {{ col.void_reason }}</dd>{% endif %}</dl></div>
+  <div class="card"><h2 style="margin-bottom:10px">SMS receipt</h2>
+    {% for m in sms %}<div style="background:#E9F5EA;border-radius:14px 14px 14px 4px;padding:12px 14px;margin-bottom:8px">{{ m.body }}</div>
+      <div class="small muted">{{ m.created|date:"j M H:i" }} · <span class="pill {% if m.status == 'sent' %}good{% elif m.status == 'failed' or m.status == 'no_phone' %}bad{% else %}grey{% endif %}">{{ m.status }}</span>{% if m.error %} {{ m.error }}{% endif %}</div>
+    {% empty %}<div class="empty">No SMS.</div>{% endfor %}</div>
+</div>
+{% if exs %}<div class="card" style="margin-bottom:18px"><h2 style="margin-bottom:8px">Exceptions on this receipt</h2><ul class="list">{% for e in exs %}<li><span><b>{{ e.get_kind_display }}</b> · {{ e.details }}</span><span class="pill {% if e.status == 'open' %}warn{% else %}good{% endif %}">{{ e.get_status_display }}</span></li>{% endfor %}</ul></div>{% endif %}
+{% if role != 'teller' and not col.voided %}
+<div class="grid g2">
+  <form method="post" class="card" style="display:grid;gap:10px">{% csrf_token %}<input type="hidden" name="action" value="dispute"><h2>Customer says the amount is wrong</h2>
+    <div class="field"><label>Amount the customer says they paid ({{ cur }})</label><input name="claimed" inputmode="decimal" required></div>
+    <div class="field"><label>Details (how they complained, when)</label><input name="details"></div>
+    <button class="btn primary">Record dispute</button></form>
+  <form method="post" class="card" style="display:grid;gap:10px" onsubmit="return confirm('Void this receipt? This cannot be undone and will be reviewed.')">{% csrf_token %}<input type="hidden" name="action" value="void"><h2>Void this receipt</h2>
+    <p class="small muted" style="margin:0">Only for genuine mistakes (e.g. wrong customer). The receipt stays on record and an exception is raised.</p>
+    <div class="field"><label>Reason</label><input name="reason" required minlength="10"></div>
+    <button class="btn danger">Void receipt</button></form>
+</div>{% endif %}
+{% endblock %}

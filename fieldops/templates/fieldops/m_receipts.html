@@ -1,0 +1,9 @@
+{% extends "fieldops/_mobile_base.html" %}{% load qa %}
+{% block title %}My receipts{% endblock %}
+{% block body %}
+<div class="mtop"><div class="row"><div style="font-size:19px;font-weight:700">My receipts</div><a href="/fo/m/">← Back</a></div></div>
+<div class="mwrap"><div class="mcard">
+{% for c in cols %}<div class="rc"><div><b>{{ c.customer.name }}</b><div class="small muted">{{ c.receipt_no }} · {{ c.collected_at|date:"j M H:i" }} · {{ c.get_kind_display }}</div></div>
+  <div style="text-align:right"><b>{{ cur }}{{ c.amount|num }}</b>{% if c.voided %}<div><span class="pill bad">voided</span></div>{% endif %}</div></div>
+{% empty %}<div class="empty">No receipts yet.</div>{% endfor %}</div></div>
+{% endblock %}

@@ -1,0 +1,20 @@
+{% extends "core/base.html" %}
+{% block title %}Welcome{% endblock %}
+{% block content %}
+<div class="hero" style="padding:44px 40px">
+  <div class="eyebrow">Welcome</div>
+  <h1 style="font-size:34px">Your QA reports, done in one click.</h1>
+  <p>Upload the weekly call-over file, or an exception, GL, CCTV, BVN or charges review workbook. The branded deck is built for you,
+    follow-up emails are drafted, and every period is saved so you can watch trends and each service centre's track record.</p>
+  <div class="actions"><a class="btn big" href="/upload/">Upload your first file →</a></div>
+</div>
+<div class="steps">
+  <div class="step"><b>1</b><h2>Upload</h2><p class="muted">Drop in the workbook with the OUTSTANDING, EXCEPTION and COMPLETED sheets.</p></div>
+  <div class="step"><b>2</b><h2>Check</h2><p class="muted">Confirm the dates and tick any centre that submitted late.</p></div>
+  <div class="step"><b>3</b><h2>Download</h2><p class="muted">Get the branded deck. The dashboard updates automatically.</p></div>
+</div>
+{% if registers %}<div class="card" style="margin-top:18px"><h2 style="margin-bottom:8px">Reports already saved</h2><ul class="list">{% for r in registers %}
+  <li><a href="/registers/{{ r.pk }}/"><b>{{ r.display_name }}</b></a><span class="muted">{{ r.label_long }}</span></li>{% endfor %}</ul>
+  <p class="muted small" style="margin:10px 0 0">The dashboard fills in once a call-over file is uploaded.</p></div>{% endif %}
+<div class="alert warn" style="margin-top:18px">💡 Have past weeks' files? Upload several at once on the Upload page and the trends fill in straight away.</div>
+{% endblock %}

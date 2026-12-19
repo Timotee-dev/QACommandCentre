@@ -1,0 +1,47 @@
+{% extends "core/base.html" %}{% load qa %}
+{% block title %}Scorecard{% endblock %}
+{% block content %}
+<div class="top"><div><h1>Service centre scorecard</h1><p>One score out of 100 per centre, combining every report for the month. Weights can be changed in config.json.</p></div>
+  {% if months %}<div class="actions">
+    <form method="get" class="search"><select name="month" onchange="this.form.submit()" class="sel">{% for m in months %}<option value="{{ m|date:'Y-m' }}" {% if m == month %}selected{% endif %}>{{ m|date:"F Y" }}</option>{% endfor %}</select></form>
+    <a class="btn primary" href="/scorecard/xlsx/?month={{ month|date:'Y-m' }}">⬇ Excel scorecard</a></div>{% endif %}</div>
+{% if not res or not res.rows %}<div class="card empty">No data for a scorecard yet. Upload call-over weeks and other reports first.</div>
+{% else %}
+<div class="grid g4">
+  <div class="card kpi" style="--accent:var(--maroon)"><div class="label">Average score</div><div class="value">{{ res.average }}</div><div class="sub">{{ res.rows|length }} centres scored</div></div>
+  {% for g, n in res.grades.items %}{% if forloop.counter <= 3 %}<div class="card kpi" style="--accent:{% if g == 'A' %}var(--good){% elif g == 'B' %}#E0A030{% else %}var(--red){% endif %}"><div class="label">Grade {{ g }}</div><div class="value">{{ n }}</div><div class="sub">centres</div></div>{% endif %}{% endfor %}
+</div>
+<div class="grid g21">
+  <div class="card">
+    <div class="card-head"><div><h2>League table · {{ res.label }}</h2><p>Click a column heading to sort. Hover a score for detail.{% if region %} Showing {{ region }} only. <a href="?month={{ month|date:'Y-m' }}">Show all</a>{% endif %}</p></div></div>
+    <div class="table-wrap"><table id="sc">
+      <thead><tr><th class="c">#</th><th>Service centre</th><th>Region</th><th class="num">Score</th><th class="c">Grade</th>{% for c in res.components %}<th class="num" title="{{ c.source }}">{{ c.name }}<div class="small muted" style="text-transform:none;font-weight:400">weight {{ c.weight }}</div></th>{% endfor %}</tr></thead>
+      <tbody>{% for r in rows %}<tr><td class="c"><span class="rank {% if r.rank <= 3 %}gold{% endif %}">{{ r.rank }}</span></td>
+        <td><a href="/centres/{{ r.centre.pk }}/"><b>{{ r.centre.name }}</b></a></td><td class="muted" style="white-space:nowrap">{{ r.region|title|default:"—" }}</td>
+        <td class="num" data-v="{{ r.score }}"><div style="display:flex;align-items:center;gap:8px;justify-content:flex-end"><div class="bar {{ r.score|rate_class }}" style="width:70px"><span style="width:{{ r.score }}%"></span></div><b>{{ r.score }}</b></div></td>
+        <td class="c"><span class="pill {% if r.grade == 'A' %}good{% elif r.grade == 'B' %}warn{% else %}bad{% endif %}">{{ r.grade }}</span></td>
+        {% for c in res.components %}{% with v=r.parts|get_item:c.id note=r.notes|get_item:c.id %}<td class="num" data-v="{{ v|default_if_none:'-1' }}" title="{{ note }}">{% if v != None %}<span style="color:{% if v >= 90 %}var(--good){% elif v >= 60 %}#B26A00{% else %}var(--red){% endif %};font-weight:700">{{ v|floatformat:"0" }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>{% endwith %}{% endfor %}</tr>{% endfor %}</tbody></table></div>
+  </div>
+  <div>
+    <div class="card" style="margin-bottom:18px"><div class="card-head"><div><h2>Regions</h2><p>Average centre score</p></div></div>
+      <table><tbody>{% for g in res.regions %}<tr><td><a href="?month={{ month|date:'Y-m' }}&region={{ g.region|urlencode }}"><b>{{ g.region }}</b></a><div class="small muted">{{ g.centres }} centres</div></td>
+        <td style="width:45%"><div class="bar {{ g.score|rate_class }}"><span style="width:{{ g.score }}%"></span></div></td><td class="num"><b>{{ g.score }}</b></td></tr>{% endfor %}</tbody></table></div>
+    <div class="card"><h2 style="margin-bottom:8px">How it's scored</h2>
+      <ul class="list">{% for c in res.components %}<li class="small"><span><b>{{ c.name }}</b> ({{ c.weight }})<br><span class="muted">{{ c.source }}</span></span></li>{% endfor %}</ul>
+      <p class="small muted" style="margin:10px 0 0">Call-over = % of weeks fully compliant. Issue reports = 100 minus points per open item. CCTV = 100 if compliant, 0 if flagged. If a report doesn't cover a centre, the other weights are rebalanced.</p></div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script>
+document.querySelectorAll('#sc th').forEach((th, i) => th.style.cursor = 'pointer');
+document.querySelectorAll('#sc th').forEach((th, i) => th.addEventListener('click', () => {
+  const tb = th.closest('table').tBodies[0], rows = [...tb.rows], asc = th.dataset.asc !== '1';
+  rows.sort((a, b) => { const x = a.cells[i], y = b.cells[i];
+    const xv = x.dataset.v ?? x.innerText.trim(), yv = y.dataset.v ?? y.innerText.trim();
+    const nx = parseFloat(xv), ny = parseFloat(yv);
+    return (isNaN(nx) || isNaN(ny) ? xv.localeCompare(yv) : nx - ny) * (asc ? 1 : -1); });
+  rows.forEach(r => tb.appendChild(r)); th.dataset.asc = asc ? '1' : '0'; }));
+</script>
+{% endblock %}

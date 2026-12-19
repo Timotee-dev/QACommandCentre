@@ -1,0 +1,77 @@
+{% extends "core/base.html" %}{% load qa %}
+{% block title %}Follow-ups{% endblock %}
+{% block content %}
+<div class="top"><div><h1>Follow-ups</h1><p>One email per Area Manager covering all their defaulting centres. The tone escalates with how many weeks in a row a centre has missed.</p></div>
+  {% if periods %}<form method="get" class="search"><select name="period" onchange="this.form.submit()" style="font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff">
+    {% for p in periods %}<option value="{{ p.pk }}" {% if p.pk == period.pk %}selected{% endif %}>{{ p.label_long }}</option>{% endfor %}</select></form>{% endif %}
+</div>
+{% if not periods %}<div class="card empty">Upload a call-over file first. Follow-ups are created from defaulting centres.</div>
+{% else %}
+{% if msg %}<div class="alert ok">✅ {{ msg }}</div>{% endif %}
+{% if not n_contacts %}<div class="alert warn">📇 No contacts yet. <a href="/contacts/">Add your Area Managers' emails</a> (one Excel upload) so drafts can be addressed.</div>{% endif %}
+
+<div class="grid g4">
+  <div class="card kpi" style="--accent:#E0A030"><div class="label">To send</div><div class="value">{{ stats.draft }}</div><div class="sub">drafts ready</div></div>
+  <div class="card kpi"><div class="label">Awaiting reply</div><div class="value">{{ stats.sent }}</div><div class="sub">sent, no response yet</div></div>
+  <div class="card kpi" style="--accent: var(--maroon)"><div class="label">Overdue</div><div class="value">{{ stats.overdue }}</div><div class="sub">no reply past the deadline</div></div>
+  <div class="card kpi" style="--accent: var(--good)"><div class="label">Responded / resolved</div><div class="value">{{ stats.done }}</div><div class="sub">closed off</div></div>
+</div>
+
+<div class="card" style="margin-bottom:18px">
+  <div class="card-head"><div><h2>{{ period.label_long }} · {{ period.outstanding }} defaulting centre{{ period.outstanding|pluralize }}</h2>
+    <p>Ladder: {% for l in levels %}<b>{{ l.name }}</b> ({{ l.min_streak }}+ week{{ l.min_streak|pluralize }} in a row){% if not forloop.last %} → {% endif %}{% endfor %}</p></div>
+    <div class="actions">
+      <form method="post" action="/followups/generate/" data-loading="Drafting emails…">{% csrf_token %}<input type="hidden" name="period" value="{{ period.pk }}">
+        <button class="btn primary">{% if fus %}Draft any missing emails{% else %}Draft follow-up emails{% endif %}</button></form>
+      {% if fus %}<form method="post" action="/followups/generate/" onsubmit="return confirm('Re-draft all unsent emails? Sent ones are kept.')">{% csrf_token %}
+        <input type="hidden" name="period" value="{{ period.pk }}"><input type="hidden" name="regenerate" value="1"><button class="btn">↻ Re-draft unsent</button></form>{% endif %}
+    </div></div>
+  {% if missing %}<div class="alert warn" style="margin:0">📇 {{ missing|length }} defaulting centre{{ missing|length|pluralize:" has,s have" }} no contact:
+    {% for d in missing|slice:":10" %}<b>{{ d.name }}</b>{% if not forloop.last %}, {% endif %}{% endfor %}{% if missing|length > 10 %}…{% endif %}.
+    <a href="/contacts/">Add contacts →</a></div>{% endif %}
+</div>
+
+{% for f in fus %}
+<div class="card" id="fu{{ f.pk }}" style="margin-bottom:14px;border-left:5px solid {% if f.level >= 3 %}var(--maroon){% elif f.level == 2 %}var(--red){% else %}#E0A030{% endif %}">
+  <div class="card-head" style="margin-bottom:8px">
+    <div><h2>{{ f.recipient }} <span class="pill {% if f.level >= 3 %}t-critical{% elif f.level == 2 %}bad{% else %}warn{% endif %}">{{ f.level_name }}</span>
+      {% if f.overdue %}<span class="pill bad">⏰ Overdue</span>{% endif %}</h2>
+      <p>To: {{ f.to }}{% if f.cc %} · CC: {{ f.cc }}{% endif %}</p></div>
+    <span class="pill {% if f.status == 'draft' %}warn{% elif f.status == 'sent' %}grey{% elif f.status == 'skipped' %}grey{% else %}good{% endif %}">{{ f.get_status_display }}{% if f.sent_at and f.status == 'sent' %} · {{ f.sent_at|date:"j M" }}{% endif %}</span>
+  </div>
+  <div class="chips" style="margin-bottom:12px">{% for c in f.centres %}<span class="chip {% if c.streak >= 2 %}bad{% endif %}">{{ c.name }} · {{ c.days }}d{% if c.streak >= 2 %} · 🔥{{ c.streak }} wks{% endif %}</span>{% endfor %}</div>
+  <details style="margin-bottom:12px" {% if f.status == 'sent' or f.status == 'responded' %}open{% endif %}><summary class="small" style="cursor:pointer;color:var(--red);font-weight:700">📝 Reasons given in the reply {% for x in f.reason_rows %}{% if x.result.reason %}<span class="pill grey" style="margin-left:4px">{{ x.result.reason }}</span>{% endif %}{% endfor %}</summary>
+    <form method="post" action="/followups/{{ f.pk }}/reasons/" style="margin-top:10px">{% csrf_token %}
+      <table><tbody>{% for x in f.reason_rows %}{% if x.result %}<tr><td style="width:28%"><b>{{ x.name }}</b><div class="small muted">{{ x.days }} day{{ x.days|pluralize }} missed</div></td>
+        <td style="width:34%"><select name="reason_{{ x.result.pk }}" class="sel" style="width:100%"><option value="">No reason yet</option>
+          {% for r in reason_list %}<option value="{{ r.name }}" {% if x.result.reason == r.name %}selected{% endif %}>{{ r.name }}</option>{% endfor %}</select></td>
+        <td><input name="note_{{ x.result.pk }}" value="{{ x.result.reason_note }}" placeholder="Details (optional)" style="width:100%;font:inherit;padding:9px 12px;border:1px solid var(--line);border-radius:10px"></td></tr>{% endif %}{% endfor %}</tbody></table>
+      <button class="btn primary" style="margin-top:8px">Save reasons</button> <span class="small muted">Saving a reason marks this follow-up as responded.</span></form></details>
+  <details style="margin-bottom:12px"><summary class="small" style="cursor:pointer;color:var(--red);font-weight:700">Preview email: {{ f.subject }}</summary>
+    <div style="border:1px solid var(--line);border-radius:10px;padding:16px;margin-top:10px">{{ f.body_html|safe }}</div></details>
+  <div class="actions" style="align-items:center">
+    <a class="btn primary" href="/followups/{{ f.pk }}/eml/" data-fu="{{ f.pk }}">✉️ Open in Outlook</a>
+    {% for st, label in f.STATUSES %}{% if st != f.status %}
+      <form method="post" action="/followups/{{ f.pk }}/update/">{% csrf_token %}<input type="hidden" name="status" value="{{ st }}">
+        <button class="btn" style="padding:8px 12px;font-size:12.5px">{% if st == 'draft' %}↺ Back to draft{% elif st == 'sent' %}Mark sent{% elif st == 'responded' %}Mark responded{% elif st == 'resolved' %}Mark resolved{% else %}Skip{% endif %}</button></form>
+    {% endif %}{% endfor %}
+    <form method="post" action="/followups/{{ f.pk }}/update/" style="display:flex;gap:8px;flex:1;min-width:260px">{% csrf_token %}
+      <input name="note" value="{{ f.note }}" placeholder="Note (e.g. 'BSM said network was down; done on Thu')" style="flex:1;font:inherit;padding:8px 12px;border:1px solid var(--line);border-radius:10px">
+      <button class="btn" style="padding:8px 12px;font-size:12.5px">Save note</button></form>
+  </div>
+</div>
+{% empty %}
+<div class="card empty">{% if period.outstanding %}No follow-ups drafted for this week yet. Click "Draft follow-up emails".{% else %}No defaulting centres this week, so there's nobody to follow up. 🎉{% endif %}</div>
+{% endfor %}
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script>
+// Opening a draft in Outlook offers to mark it as sent.
+document.querySelectorAll('a[data-fu]').forEach(a => a.addEventListener('click', () => {
+  setTimeout(() => { if (confirm('Did you send it? Click OK to mark this follow-up as sent.')) {
+    const f = a.closest('.card').querySelector('form input[name=status][value=sent]');
+    if (f) f.closest('form').submit(); } }, 1500);
+}));
+</script>
+{% endblock %}

@@ -1,0 +1,29 @@
+{% extends "core/base.html" %}{% load qa %}
+{% block title %}Late loans{% endblock %}
+{% block content %}
+<div class="top"><div><h1>Late loan repayments</h1><p>Who missed a repayment, by officer and branch, before it becomes a bad loan.</p></div>
+  {% if role != 'teller' %}<div class="actions">
+    <form method="post">{% csrf_token %}<input type="hidden" name="which" value="today"><button class="btn">✉ Remind everyone due today</button></form>
+    <form method="post" onsubmit="return confirm('Send a reminder SMS to every overdue customer?')">{% csrf_token %}<input type="hidden" name="which" value="overdue"><button class="btn primary">✉ Remind all overdue</button></form></div>{% endif %}</div>
+{% include "fieldops/_nav.html" with active="loans" %}
+{% if msg %}<div class="alert ok">✅ {{ msg }}</div>{% endif %}
+<div class="grid g4">
+  <div class="card kpi" style="--accent:var(--maroon)"><div class="label">Loan portfolio</div><div class="value" style="font-size:26px">{{ cur }}{{ res.portfolio|num }}</div><div class="sub">outstanding balances</div></div>
+  <div class="card kpi"><div class="label">Portfolio at risk (1+ day)</div><div class="value">{{ res.par1_pct }}%</div><div class="sub">{{ cur }}{{ res.par1|num }}</div></div>
+  <div class="card kpi" style="--accent:var(--red)"><div class="label">PAR 30</div><div class="value">{{ res.par30_pct }}%</div><div class="sub">{{ cur }}{{ res.par30|num }} over 30 days late</div></div>
+  <div class="card kpi" style="--accent:#E0A030"><div class="label">Due today, unpaid</div><div class="value">{% for k, v in res.buckets.items %}{% if forloop.first %}{{ v|length }}{% endif %}{% endfor %}</div><div class="sub">customers</div></div>
+</div>
+<div class="grid g21">
+  <div class="card"><div class="card-head"><div><h2>Late repayments</h2><p>Most overdue first</p></div></div>
+  {% for b, rows in res.buckets.items %}{% if rows %}<h3 class="small muted" style="margin:14px 0 6px">{{ b|upper }} ({{ rows|length }})</h3>
+    <table><tbody>{% for r in rows|slice:":40" %}<tr><td><b>{{ r.c.name }}</b><div class="small muted">{{ r.c.account_no }} · {{ r.c.branch.name }}</div></td>
+      <td class="small">{{ r.c.officer.get_full_name|default:r.c.officer.username|default:"—" }}</td><td class="small">due {{ r.c.loan_next_due|date:"j M" }}</td>
+      <td class="num"><b>{{ cur }}{{ r.amount_due|num }}</b><div class="small muted">bal {{ r.c.loan_balance|num }}</div></td>
+      <td class="num">{% if role != 'teller' %}<form method="post">{% csrf_token %}<input type="hidden" name="customer" value="{{ r.c.pk }}"><button class="linkbtn">✉ Remind</button></form>{% endif %}</td></tr>{% endfor %}</tbody></table>{% endif %}{% empty %}{% endfor %}
+  {% if not res.rows %}<div class="empty">No late repayments. 🎉</div>{% endif %}</div>
+  <div class="card"><div class="card-head"><div><h2>By officer</h2><p>Overdue loans in their book</p></div></div>
+    {% if res.by_officer %}<table><tbody>{% for o in res.by_officer %}<tr><td><b>{{ o.officer.get_full_name|default:o.officer.username|default:"Unassigned" }}</b><div class="small muted">{{ o.branch.name }}</div></td>
+      <td class="num">{{ o.count }}</td><td class="num"><b>{{ cur }}{{ o.balance|num }}</b></td></tr>{% endfor %}</tbody></table>
+    {% else %}<div class="empty">None.</div>{% endif %}</div>
+</div>
+{% endblock %}

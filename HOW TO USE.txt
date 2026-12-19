@@ -1,0 +1,203 @@
+QA COMMAND CENTRE — HOW TO USE
+==============================
+
+All your QA reports in one place. Upload an Excel file and get the finished
+PowerPoint deck, a Word memo, an email summary, and follow-up emails for
+defaulting centres. Every report is saved so you can see trends over time.
+
+Everything stays on THIS computer. Nothing is uploaded to the internet,
+and no email is ever sent by itself. You always review and press Send in Outlook.
+
+
+STARTING IT
+-----------
+Double-click QACommandCentre.exe (or its Desktop shortcut).
+A small black window opens and your browser opens the app.
+Keep the black window open while you work. Close it when you're done.
+
+
+REPORTS IT UNDERSTANDS
+----------------------
+- Call-over attestation (weekly: OUTSTANDING / EXCEPTION / COMPLETED sheets)
+- QA Exception Report (RQAM)
+- GL Overage / Suspense Review
+- CCTV Camera Coverage Audit
+- BVN Enrolment Machines & Data Card Printers
+- Charges & VAT Compliance Review (e.g. RTD outward cheques)
+
+Upload any of them. The app recognises which report it is.
+If it guesses wrong, pick the right type on the "Check & confirm" page.
+
+
+EVERY WEEK (CALL-OVER)
+----------------------
+1. Upload > drag in the call-over Excel file.
+2. Check the dates, tick any centre that submitted late, click "Build report".
+3. On the report page:
+     Download deck  ........ the PowerPoint
+     Memo (Word)  .......... the attestation memo (ref OPS-DIV/CALLOVER/MON/YEAR)
+     Email summary  ........ colour-coded summary, opens in Outlook with the deck attached
+     Follow-ups  ........... emails to Area Managers of defaulting centres
+
+
+FOLLOW-UP EMAILS
+----------------
+First time only: go to Contacts > "Download contact sheet". It already lists
+every centre with its region. Type each Area Manager's name and email, then
+upload it back. Same manager for a whole region? One row with just the Region is enough.
+
+Then each week: Follow-ups > "Draft follow-up emails".
+- One email per Area Manager, listing all their defaulting centres.
+- The tone escalates automatically:
+    Reminder        (missed 1 week)
+    Second notice   (2 weeks in a row: the CC is added)
+    Escalation      (3+ weeks in a row: the escalation contact is added)
+- Click "Open in Outlook": a ready draft opens. Check it, press Send.
+- Mark it Sent, then Responded or Resolved. Add a note if useful.
+- Anything sent without a reply after 3 working days shows as OVERDUE.
+
+
+OTHER REPORTS (MONTHLY ETC.)
+----------------------------
+Upload the workbook, check the type and dates, click "Build report".
+You get the deck, an email summary, and a page with charts and the list of open items.
+Centres with issues also show these flags on their Service Centre page.
+
+
+TIPS
+----
+- Several files at once (even different report types)? Select them all on the
+  Upload page. Each is recognised and saved using the dates inside it.
+- Uploading a report for a period that's already saved replaces it, so corrections are easy.
+- Changed LAYOUT.pptx or config.json? Open the report and click "Rebuild deck".
+- Wording of follow-up emails, memo To/From/CC, email recipients: edit config.json with Notepad.
+- Back up the "data" folder now and then (OneDrive or a flash drive).
+
+
+AI ANALYST (OPTIONAL)
+---------------------
+Ask questions in plain English, e.g. "Which centres have missed 3 weeks in a row?"
+or "Summarise this week for my Head of Operations". You can also get an AI-written
+executive commentary on any report.
+
+- It is OFF until an Anthropic API key is added under AI Analyst > AI settings.
+  Please confirm with the bank that this is allowed before switching it on.
+- What is sent: summary figures and each centre's call-over history. Centre names are
+  replaced with codes (SC-017) and turned back into names only on this computer.
+- Never sent: account numbers, row-level data, customer details, contacts or staff names.
+- "What the AI sees" shows exactly what is sent.
+- AI commentary: on a report page click "Write commentary", READ AND CORRECT it, then Save.
+  Saved commentary replaces the standard summary in the memo and the email summary.
+- The AI can make mistakes. Check important figures against the reports.
+
+
+FIELD COLLECTIONS CONTROL (FOR MICROFINANCE BANKS)
+--------------------------------------------------
+Officers who collect savings and loan repayments in the field record each
+collection on their phone. The customer gets an SMS receipt straight away, and
+at the end of the day the app compares what each officer collected with what
+was paid into the bank. Any shortage or late payment becomes an exception with
+the officer's name, the amount and a deadline.
+
+Left menu > Collections control. Everyone signs in with their own account.
+
+Who does what:
+  Field officer    records collections on their phone (works even with weak network)
+  Teller           records the cash each officer pays in (or imports it from Excel)
+  Supervisor       sees their branch, resolves exceptions, voids wrong receipts, records customer complaints
+  Head of QA       sees every branch, the audit trail, and exports everything
+  Administrator    creates branches and staff accounts
+
+First time:
+  1. Open the app on this computer and go to Collections control. Click
+     "Create the administrator account" and choose a strong password.
+  2. Staff & branches: add your branches, then a login for each officer, teller
+     and supervisor. Each person gets a temporary password (shown once) and must
+     choose their own when they first sign in.
+  3. Customers: import your customer list from Excel (template on that page).
+  4. For officers to use their phones, IT must switch on server mode and put
+     HTTPS in front. See "FIELD COLLECTIONS - SETUP FOR IT.txt".
+
+Every day:
+  - Officers record each collection. The customer gets an SMS receipt.
+  - Tellers record what each officer paid in, with the slip reference.
+  - At 6pm the end-of-day check runs by itself (or click "Run end-of-day check").
+  - Shortages, late deposits, disputes and voided receipts appear under Exceptions.
+    Write what was done and mark them resolved.
+  - Late loans shows who missed a repayment today, by officer and branch, plus
+    portfolio at risk (PAR). You can send reminder SMS from there.
+  - Officers shows repeat offenders.
+
+Important: SMS receipts are in TEST MODE until a real SMS provider is connected
+(they are shown and logged but not sent). See the IT guide.
+
+
+MONDAY BRIEF
+------------
+Left menu > Monday brief. One page with this week's numbers vs last week, the top 5
+problem centres, what's outstanding or overdue, the lowest scorecard centres, other
+reports, and ONE suggested action ("Do this first"). Click "Print / Save as PDF", or
+"Email it to me" (opens in Outlook: add your own address and send, then read it on your phone).
+
+
+REASONS FOR MISSED CALL-OVER (ROOT CAUSES)
+------------------------------------------
+When an Area Manager replies to a follow-up, open "Reasons given in the reply" on that
+email (Follow-ups page), pick the reason for each centre, and click Save. This also
+marks the follow-up as responded.
+Left menu > Root causes then shows whether misses are mostly system/infrastructure
+(e.g. core banking downtime, network), process, or people/discipline, plus centres that
+give the same reason again and again. Useful evidence for IT / Operations.
+The reason list can be changed in config.json ("missed_callover_reasons").
+
+
+MORE TOOLS (LEFT MENU)
+---------------------
+SCORECARD
+  Every service centre gets a score out of 100 each month, combining call-over,
+  exceptions, CCTV, BVN, GL and charges. Ranked league table, region averages,
+  hover any score for detail. "Excel scorecard" downloads it with colour coding.
+  Weights are in config.json ("scorecard").
+
+COMPARE PERIODS
+  Pick two months (or weeks, or two reports of the same type). You get what improved,
+  what got worse, the biggest movers, and a ready-made comparison deck.
+
+EXCEPTION LIBRARY
+  For each exception: its risk (High/Medium/Low), the effect if it crystallises,
+  the preventive action, and the training topic. Write it once; it's used in:
+  - "Risk review deck" on any exception report (High / Medium / Low, with effects and actions)
+  - Training decks
+  Edit on screen, or Export to Excel, edit, and Import.
+
+TEMPLATES & CHECKER
+  Download the right Excel template for each report (dropdowns for centres, regions,
+  statuses) and send it to your QA Specialists. When a file comes back, "Check a file"
+  lists every problem (misspelt centres, bad dates, text in number columns, unknown
+  statuses, duplicates) and gives you a highlighted copy to send back for correction.
+
+AUTOMATION (INBOX FOLDER + REMINDERS)
+  Save report files into the Inbox folder (path shown on the Automation page) and the
+  app imports them by itself every 30 seconds. Follow-up emails are drafted for new
+  call-over weeks (never sent automatically). Problem files go to Inbox\Problems with a note.
+  Reminders show which weekly/monthly reports are done, due or overdue.
+
+EVIDENCE PACK
+  Choose a period and get one zip with every deck, memo, email summary, source file,
+  follow-up email (plus a log) and monthly scorecard, with an index. For audit or regulators.
+
+TRAINING NEEDS
+  Ranks training topics by how many exceptions they would prevent (volume, risk,
+  rising trend, centres affected), names who should attend, and builds a training deck
+  with real cases from your data and discussion scenarios.
+
+
+IF SOMETHING GOES WRONG
+-----------------------
+- The browser didn't open: go to http://127.0.0.1:8765 yourself.
+- "The Excel file is locked": close it in Excel and try again.
+- ".xls file": open it in Excel, Save As > Excel Workbook (.xlsx).
+- A report type isn't recognised or reads the wrong columns: send Timothy
+  the file. Report types are set up in report_types.json.
+- AI says it can't reach the service: the bank network may block api.anthropic.com. Ask IT.
+- Anything else: send Timothy the file data\error_log.txt.

@@ -1,0 +1,51 @@
+{% extends "core/base.html" %}
+{% block title %}Contacts{% endblock %}
+{% block content %}
+<div class="top"><div><h1>Contacts</h1><p>Who receives follow-up emails. A centre uses its own contact first, then its Area's, then its Region's.</p></div>
+  <div class="actions"><a class="btn" href="/contacts/template/">⬇ Download contact sheet (pre-filled)</a></div></div>
+{% if msg %}<div class="alert ok">✅ {{ msg }}</div>{% endif %}
+{% if err %}<div class="alert err">⚠️ {{ err }}</div>{% endif %}
+
+<div class="grid g3">
+  <div class="card kpi" style="--accent: var(--good)"><div class="label">Centres covered</div><div class="value">{{ covered }} <span class="muted" style="font-size:18px">/ {{ known }}</span></div><div class="sub">have someone to email</div></div>
+  <div class="card" style="grid-column: span 2">
+    <h2 style="margin-bottom:6px">Fastest way: one Excel upload</h2>
+    <p class="muted" style="margin:0 0 12px">1) Download the contact sheet. It already lists every centre with its region. 2) Type each Area Manager's name and email.
+      3) Upload it here. Same manager for a whole region? One row with just the Region filled is enough.</p>
+    <form method="post" enctype="multipart/form-data" style="display:flex;gap:10px;align-items:center">{% csrf_token %}
+      <input type="file" name="file" accept=".xlsx" required style="flex:1"><button class="btn primary">Upload contacts</button></form>
+  </div>
+</div>
+
+<div class="grid g21">
+  <div class="card">
+    <div class="card-head"><div><h2>All contacts ({{ rows|length }})</h2></div></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Applies to</th><th>Manager</th><th>Email</th><th>CC (2nd notice)</th><th>Escalate to</th><th></th></tr></thead>
+      <tbody>{% for c in rows %}<tr>
+        <td><span class="pill grey">{{ c.get_scope_display }}</span> <b>{{ c.label }}</b></td><td>{{ c.name|default:"—" }}</td>
+        <td class="small">{{ c.email }}</td><td class="small muted">{{ c.cc|default:"—" }}</td><td class="small muted">{{ c.escalate_to|default:"—" }}</td>
+        <td class="num" style="white-space:nowrap"><a href="?edit={{ c.pk }}">Edit</a>
+          <form method="post" action="/contacts/{{ c.pk }}/delete/" style="display:inline" onsubmit="return confirm('Delete this contact?')">{% csrf_token %}
+            <button style="border:0;background:none;color:var(--red);cursor:pointer;font:inherit">Delete</button></form></td></tr>
+      {% empty %}<tr><td colspan="6" class="empty">No contacts yet.</td></tr>{% endfor %}</tbody></table></div>
+  </div>
+  <div class="card">
+    <h2 style="margin-bottom:12px">{% if edit %}Edit contact{% else %}Add one contact{% endif %}</h2>
+    <form method="post" action="/contacts/save/" style="display:grid;gap:12px">{% csrf_token %}
+      {% if edit %}<input type="hidden" name="pk" value="{{ edit.pk }}">{% endif %}
+      <div class="field"><label>Applies to</label>
+        <select name="scope" style="font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff">
+          <option value="centre" {% if edit.scope == 'centre' %}selected{% endif %}>Service centre</option>
+          <option value="area" {% if edit.scope == 'area' %}selected{% endif %}>Area</option>
+          <option value="region" {% if edit.scope == 'region' %}selected{% endif %}>Region</option></select></div>
+      <div class="field"><label>Centre / Area / Region name</label><input name="label" value="{{ edit.label }}" required placeholder="e.g. OWERRI or South East"></div>
+      <div class="field"><label>Manager name</label><input name="name" value="{{ edit.name }}"></div>
+      <div class="field"><label>Email</label><input name="email" value="{{ edit.email }}" required placeholder="name@yourbank.com; second@yourbank.com"></div>
+      <div class="field"><label>CC from 2nd notice</label><input name="cc" value="{{ edit.cc }}" placeholder="Regional Manager"></div>
+      <div class="field"><label>Escalate to</label><input name="escalate_to" value="{{ edit.escalate_to }}" placeholder="e.g. Head of Operations"></div>
+      <button class="btn primary">Save contact</button>{% if edit %}<a class="btn" href="/contacts/">Cancel</a>{% endif %}
+    </form>
+  </div>
+</div>
+{% endblock %}

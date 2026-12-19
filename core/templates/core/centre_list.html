@@ -1,0 +1,21 @@
+{% extends "core/base.html" %}{% load qa %}
+{% block title %}Service Centres{% endblock %}
+{% block content %}
+<div class="top"><div><h1>Service centres</h1><p>Every centre's call-over track record across all saved weeks, worst first.</p></div></div>
+<form class="search" method="get" style="margin-bottom:18px">
+  <input type="search" name="q" value="{{ q }}" placeholder="Search by centre name, region or SOL ID…" autofocus>
+  <button class="btn primary">Search</button>{% if q %}<a class="btn" href="/centres/">Clear</a>{% endif %}
+</form>
+<div class="card"><div class="table-wrap"><table>
+  <thead><tr><th>Service centre</th><th>Region</th><th>Compliance (all weeks)</th><th class="c">Weeks missed</th><th class="num">Total days missed</th><th>Streak</th><th>{% if latest %}{{ latest.label }}{% else %}Latest{% endif %}</th></tr></thead>
+  <tbody>{% for r in rows %}
+    <tr><td><a href="/centres/{{ r.centre.pk }}/"><b>{{ r.centre.name }}</b></a>{% if r.centre.sol %}<div class="small muted">SOL {{ r.centre.sol }}</div>{% endif %}</td>
+      <td class="muted">{{ r.centre.region|title|default:"—" }}</td>
+      <td style="min-width:150px"><div style="display:flex;align-items:center;gap:10px"><div class="bar {{ r.rate|rate_class }}" style="flex:1"><span style="width:{{ r.rate }}%"></span></div><b>{{ r.rate|pct }}</b></div></td>
+      <td class="c"><b>{{ r.weeks_missed }}</b><span class="muted"> / {{ r.weeks_seen }}</span></td>
+      <td class="num">{{ r.days|num }}</td>
+      <td>{% if r.streak >= 2 %}<span class="streak">🔥 {{ r.streak }} wks</span>{% elif r.streak == 1 %}<span class="muted small">1 wk</span>{% else %}<span class="muted small">—</span>{% endif %}</td>
+      <td>{% if r.latest == None %}<span class="pill grey">Not in file</span>{% elif r.latest.compliant %}<span class="pill good">Compliant</span>{% else %}<span class="pill bad">{{ r.latest.days_missed|num }} day{{ r.latest.days_missed|pluralize }} missed</span>{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="7" class="empty">{% if q %}No centre matches “{{ q }}”.{% else %}No centres yet. Upload a call-over file first.{% endif %}</td></tr>{% endfor %}</tbody>
+</table></div></div>
+{% endblock %}
